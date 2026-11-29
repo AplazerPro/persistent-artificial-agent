@@ -19,6 +19,15 @@ Lakes and ponds are compact connected clusters. Rivers are narrow connected
 paths that generally move downhill. Small sources occupy one tile. Features
 cannot overlap one another.
 
+## Wetland distinction
+
+The terrain class formerly labelled `water` is now labelled `wetland` to
+avoid confusing muddy, saturated ground with an actual water body. Wetland
+terrain does not automatically provide water. The design is to make water
+accessible from only a small proportion of wetland tiles. Those access points
+and their limited quantities are not implemented yet and must be measured and
+balanced as a later feature.
+
 ## Method and limitations
 
 Placement uses a deterministic water-specific random stream derived from the
@@ -29,7 +38,7 @@ This first version uses elevation and moisture as geographical influences. It
 is a stylized heuristic generator, not a physical hydrology simulation: it
 does not calculate watersheds, drainage basins, erosion, or realistic flow.
 A river may stop when its local path cannot continue plausibly. No feature is
-guaranteed near spawn or even in every generated world.
+guaranteed near spawn or even in every world.
 
 ## Data model
 
@@ -40,6 +49,8 @@ ID. Collection and drinking actions are not implemented in this milestone.
 
 ## Validation
 
-Tests cover deterministic output, separation from terrain, bounds, no feature
-overlap, connected feature geometry, capacities, disabled generation, and
-independent water seeds.
+Unit tests cover deterministic output, separation from terrain, bounds, no
+feature overlap, connected feature geometry, capacities, disabled generation,
+and independent water seeds. The multi-seed audit is launched with
+`python audit_water_generation.py --count 100`; it produces JSON and CSV
+diagnostics under `reports/`.

@@ -23,11 +23,17 @@ features, resources, spawn points, or an agent. Those systems remain separate.
 
 | Class | General tendency |
 |---|---|
-| Water | Low elevation and high moisture |
+| Wetland | Low elevation and high moisture; muddy or waterlogged ground |
 | Rocky | High elevation and relatively low moisture |
 | Forest | High moisture and non-low elevation |
 | Other | Low moisture |
 | Grassland | Remaining suitable open terrain |
+
+Wetland terrain is **not itself a guaranteed usable water source**. Only a
+small proportion of wetland tiles are intended to contain accessible water;
+that sparse access layer and its collection mechanics are a later milestone.
+Actual lakes, ponds, rivers, and small sources are represented separately by
+the water-feature layer.
 
 These are broad classification tendencies, not manually drawn regions or
 biomes. The map can contain irregular transitions and unusual distributions.
@@ -42,8 +48,8 @@ they may change the output for an existing seed.
 
 - Classification thresholds are an initial implementation, not empirically
   calibrated ecological parameters.
-- No water-body geometry, resource placement, spawn selection, or accessibility
-  analysis exists in this milestone.
+- No wetland-water access points, resource placement, spawn selection, or
+  accessibility analysis exists in this milestone.
 - Disabling terrain currently raises a clear error because a fallback terrain
   rule has not yet been designed.
 - No graphical map viewer is included yet; the preview script prints a compact

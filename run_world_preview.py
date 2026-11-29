@@ -16,7 +16,7 @@ TERRAIN_SYMBOLS = {
     "grassland": ".",
     "forest": "T",
     "rocky": "^",
-    "water": "~",
+    "wetland": "~",
     "other": ",",
 }
 
@@ -43,7 +43,7 @@ def main() -> None:
     for y, row in enumerate(terrain.terrain):
         print("".join(symbols.get(f"{x},{y}", TERRAIN_SYMBOLS[tile]) for x, tile in enumerate(row)))
     print()
-    print("Legend: . grassland | T forest | ^ rocky | ~ water-terrain | , other")
+    print("Legend: . grassland | T forest | ^ rocky | ~ wetland | , other")
     print("        L lake | P pond | R river | s small source")
     print("Terrain counts:", terrain.terrain_counts())
     print("Water feature counts:", water.feature_counts())

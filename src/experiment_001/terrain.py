@@ -12,7 +12,7 @@ import random
 from typing import Any
 
 
-TERRAIN_TYPES = ("grassland", "forest", "rocky", "water", "other")
+TERRAIN_TYPES = ("grassland", "forest", "rocky", "wetland", "other")
 
 
 class TerrainGenerationError(ValueError):
@@ -107,7 +107,7 @@ def _build_field(
 def _classify(elevation: float, moisture: float) -> str:
     """Classify a tile using broad physical tendencies, not fixed quotas."""
     if elevation < 0.28 and moisture > 0.50:
-        return "water"
+        return "wetland"
     if elevation > 0.68 and moisture < 0.48:
         return "rocky"
     if moisture > 0.62 and elevation > 0.22:

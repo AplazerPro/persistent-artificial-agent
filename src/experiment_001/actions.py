@@ -33,6 +33,9 @@ class ActionEvent:
     inventory_before: list[dict[str, Any]] | None = None
     inventory_after: list[dict[str, Any]] | None = None
     inventory_change: dict[str, Any] | None = None
+    day_before: int = 1
+    day_after: int = 1
+    regenerated_resources: list[dict[str, Any]] | None = None
     def to_dict(self) -> dict[str, Any]:
         data=asdict(self)
         data["position_before"]=list(self.position_before)
@@ -43,7 +46,7 @@ class ActionSystemError(ValueError):
     """Invalid or unsupported action request."""
 
 class ActionExecutor:
-    SUPPORTED={"WAIT","LOOK","MOVE","HARVEST","PICK_UP","DROP","USE","COLLECT_WATER"}
+    SUPPORTED={"WAIT","LOOK","MOVE","HARVEST","PICK_UP","DROP","USE","COLLECT_WATER","REST"}
     RESOURCE_ITEMS={"berry_bush":"berries","mushroom_patch":"mushrooms","fruit_tree":"fruit",
         "wood_tree":"wood","stone_deposit":"stone","seed_plant":"seeds"}
     def __init__(self, runtime: WorldRuntime):
@@ -75,7 +78,7 @@ class ActionExecutor:
         name=action.strip().upper()
         if name not in self.SUPPORTED: raise ActionSystemError(f"Unsupported action: {name}")
         rt=self.runtime; ag=rt.agent; before_tick=rt.tick; before_energy=ag.energy; before_hunger=ag.hunger
-        before_pos=(ag.x,ag.y); before_inventory=inventory_snapshot(ag.inventory)
+        before_pos=(ag.x,ag.y); before_inventory=inventory_snapshot(ag.inventory); before_day=rt.day
         cost=0.0; success=True; reason=None; params={}; observation=None; change=None
         settings=rt.config["agent"]; survival=rt.config["survival"]
         if name=="MOVE":
@@ -93,6 +96,12 @@ class ActionExecutor:
                 cost=float(settings["look_energy_cost_each_fifth_consecutive"]); ag.energy=max(0.0,ag.energy-cost)
             observation=self.perception.observe(rt)
         elif name=="WAIT": self.consecutive_look_actions=0
+        elif name=="REST":
+            self.consecutive_look_actions=0
+            gain=float(settings.get("rest_energy_gain_per_tick",survival.get("rest_energy_gain_per_tick",0.5)))
+            before_rest=ag.energy
+            ag.energy=min(float(survival["maximum_energy"]),ag.energy+gain)
+            change={"rest_energy_gain":round(ag.energy-before_rest,4)}
         elif name=="HARVEST":
             params={"platform_id":platform_id,"x":x,"y":y}; self.consecutive_look_actions=0
             p=self._platform(platform_id,x,y)
@@ -166,6 +175,7 @@ class ActionExecutor:
                             cost=float(settings.get("collect_water_energy_cost",0.1)); ag.energy=max(0.0,ag.energy-cost)
                             change={"collected_item":"water","quantity":1,"feature_id":feature.feature_id,"stock_remaining":rt.water_stock[feature.feature_id]}
         rt.advance_clock(1)
+        regrowth=rt.regrow_resources()
         precision=int(survival["internal_precision_decimal_places"])
         ag.hunger=min(float(survival["maximum_hunger"]),ag.hunger+float(survival["hunger_increase_per_tick"]))
         ag.energy=round(ag.energy,precision); ag.hunger=round(ag.hunger,precision)
@@ -177,7 +187,7 @@ class ActionExecutor:
         if deaths:
             ag.alive=False; ag.death_reason="+".join(deaths); rt.terminal=True; rt.terminal_reason="death:"+ag.death_reason
         event=ActionEvent(before_tick,rt.tick,name,params,success,reason,before_energy,ag.energy,before_hunger,ag.hunger,
-            cost,before_pos,(ag.x,ag.y),rt.terminal,rt.terminal_reason,observation,before_inventory,inventory_snapshot(ag.inventory),change)
+            cost,before_pos,(ag.x,ag.y),rt.terminal,rt.terminal_reason,observation,before_inventory,inventory_snapshot(ag.inventory),change,before_day,rt.day,regrowth)
         self.events.append(event); return event
     def event_log(self) -> list[dict[str,Any]]:
         return [e.to_dict() for e in self.events]

@@ -2,7 +2,8 @@
 import unittest
 from experiment_001.runtime import create_world_runtime
 from experiment_001.actions import ActionExecutor
-from experiment_001.inventory import add_item, remove_item, count_items\nfrom experiment_001.water import WaterFeature
+from experiment_001.inventory import add_item, remove_item, count_items
+from experiment_001.water import WaterFeature
 
 class InventoryTests(unittest.TestCase):
     def test_stack_and_slot_limit(self):

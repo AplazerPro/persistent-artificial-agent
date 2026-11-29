@@ -39,7 +39,15 @@ class PerceptionSystem:
     def observe(self, runtime: WorldRuntime) -> dict[str, Any]:
         if runtime is None or not hasattr(runtime,"agent"):
             raise PerceptionError("A valid WorldRuntime is required.")
-        origin=(runtime.agent.x,runtime.agent.y); visible=[]; blockers=set()
+        origin=(runtime.agent.x,runtime.agent.y); visible=[]
+        # Determine opaque tiles first so ray occlusion does not depend on iteration order.
+        blockers=set()
+        for y in range(runtime.height):
+            for x in range(runtime.width):
+                terrain=runtime.terrain.terrain[y][x]
+                ids=runtime.resources.tile_platforms[y][x]
+                kinds={p.kind for p in runtime.resources.platforms if p.platform_id in ids}
+                if terrain=="forest" or "wood_tree" in kinds: blockers.add((x,y))
         for y in range(max(0,origin[1]-self.radius),min(runtime.height,origin[1]+self.radius+1)):
             for x in range(max(0,origin[0]-self.radius),min(runtime.width,origin[0]+self.radius+1)):
                 if max(abs(x-origin[0]),abs(y-origin[1]))>self.radius: continue
@@ -53,6 +61,5 @@ class PerceptionSystem:
                 ids=runtime.resources.tile_platforms[y][x]
                 kinds=sorted({p.kind for p in runtime.resources.platforms if p.platform_id in ids})
                 visible.append(VisibleTile(x,y,terrain,water,tuple(kinds)))
-                if terrain=="forest" or "wood_tree" in kinds: blockers.add(tile)
         return {"agent_position":{"x":origin[0],"y":origin[1]},"vision_radius":self.radius,
                 "visible_tiles":[t.to_dict() for t in visible],"visible_tile_count":len(visible)}

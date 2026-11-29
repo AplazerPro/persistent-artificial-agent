@@ -21,8 +21,10 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Run 100-seed water-generation audit
         run: python audit_water_generation.py --count 100 --output-dir reports
-      - name: Run 100-seed resource audit
-        run: python audit_resource_generation.py --count 100 --output-dir reports
+      - name: Run 100-seed original resource audit
+        run: python audit_resource_generation.py --count 100 --start-seed 1 --profile baseline_001 --output-dir reports/density_original
+      - name: Run 100-seed half-density resource calibration audit
+        run: python audit_resource_generation.py --count 100 --start-seed 1 --profile resource_density_half_001 --output-dir reports/density_half
       - name: Upload audit reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -30,5 +32,6 @@ jobs:
           name: generation-audit-reports-001
           path: |
             reports/water-audit-002.*
-            reports/resource-audit-001.*
+            reports/density_half/resource-audit-001.*
+            reports/density_original/resource-audit-001.*
           if-no-files-found: error

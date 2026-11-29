@@ -1,0 +1,66 @@
+"""Batch 1 interaction regression tests."""
+import unittest
+from experiment_001.runtime import create_world_runtime
+from experiment_001.actions import ActionExecutor
+from experiment_001.inventory import add_item, remove_item, count_items
+
+class InventoryTests(unittest.TestCase):
+    def test_stack_and_slot_limit(self):
+        inv=[]
+        self.assertEqual(add_item(inv,2,"berries",105),105)
+        self.assertEqual(len(inv),2)
+        self.assertEqual(count_items(inv,"berries"),105)
+        self.assertEqual(add_item(inv,2,"water",1),0)
+    def test_partial_capacity(self):
+        inv=[]
+        self.assertEqual(add_item(inv,1,"stone",150),99)
+    def test_remove_quantity(self):
+        inv=[]
+        add_item(inv,2,"fruit",5)
+        self.assertTrue(remove_item(inv,"fruit",3))
+        self.assertEqual(count_items(inv,"fruit"),2)
+        self.assertFalse(remove_item(inv,"fruit",3))
+
+class InteractionTests(unittest.TestCase):
+    def setUp(self):
+        self.rt=create_world_runtime("baseline_001",23)
+        self.ex=ActionExecutor(self.rt)
+    def test_look_returns_observation_and_advances(self):
+        ev=self.ex.execute("LOOK")
+        self.assertEqual(ev.tick_after,1)
+        self.assertIsNotNone(ev.observation)
+        self.assertGreater(ev.observation["visible_tile_count"],0)
+        self.assertEqual(ev.energy_cost,0)
+    def test_harvest_stock_and_inventory(self):
+        p=self.rt.resources.platforms[0]
+        self.rt.agent.x,self.rt.agent.y=p.x,p.y
+        initial=self.rt.resource_stock[p.platform_id]
+        ev=self.ex.execute("HARVEST",platform_id=p.platform_id)
+        self.assertTrue(ev.success,ev.failure_reason)
+        self.assertEqual(self.rt.resource_stock[p.platform_id],initial-ev.inventory_change["quantity"])
+        self.assertEqual(count_items(self.rt.agent.inventory,ActionExecutor.RESOURCE_ITEMS[p.kind]),ev.inventory_change["quantity"])
+        self.assertEqual(ev.energy_cost,1.0)
+    def test_failed_harvest_still_ticks(self):
+        ev=self.ex.execute("HARVEST",platform_id="bad-id")
+        self.assertFalse(ev.success)
+        self.assertEqual(self.rt.tick,1)
+        self.assertEqual(ev.energy_cost,0)
+    def test_drop_and_pickup(self):
+        add_item(self.rt.agent.inventory,self.rt.agent.inventory_capacity,"stone",3)
+        drop=self.ex.execute("DROP",item="stone",quantity=2)
+        self.assertTrue(drop.success)
+        self.assertEqual(count_items(self.rt.agent.inventory,"stone"),1)
+        pick=self.ex.execute("PICK_UP",item="stone",quantity=2)
+        self.assertTrue(pick.success)
+        self.assertEqual(count_items(self.rt.agent.inventory,"stone"),3)
+    def test_food_use_effect(self):
+        add_item(self.rt.agent.inventory,self.rt.agent.inventory_capacity,"berries",1)
+        self.rt.agent.energy=50
+        self.rt.agent.hunger=10
+        ev=self.ex.execute("USE",item="berries")
+        self.assertTrue(ev.success)
+        self.assertAlmostEqual(self.rt.agent.energy,54.5)
+        self.assertAlmostEqual(self.rt.agent.hunger,6.05)
+        self.assertEqual(count_items(self.rt.agent.inventory,"berries"),0)
+
+if __name__=="__main__": unittest.main()

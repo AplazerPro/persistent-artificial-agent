@@ -56,14 +56,14 @@ class ActionExecutor:
         self.hunger_max_ticks=0
         self.events:list[ActionEvent]=[]
         self.perception=PerceptionSystem(int(runtime.config["agent"].get("perception_radius_chebyshev",2)))
-    def _platform(self, platform_id: str|None, x: int|None, y: int|None):
+    def _platform(self, platform_id: str|None, x: int|None, y: int|None, kind: str|None=None):
         rt=self.runtime
         if platform_id:
-            return next((p for p in rt.resources.platforms if p.platform_id==platform_id),None)
+            return next((p for p in rt.resources.platforms if p.platform_id==platform_id and (kind is None or p.kind==kind)),None)
         tx=rt.agent.x if x is None else x; ty=rt.agent.y if y is None else y
         if not rt.in_bounds(tx,ty): return None
         ids=rt.resources.tile_platforms[ty][tx]
-        return next((p for p in rt.resources.platforms if p.platform_id in ids),None)
+        return next((p for p in rt.resources.platforms if p.platform_id in ids and (kind is None or p.kind==kind)),None)
     def _water_feature(self, x: int, y: int):
         rt=self.runtime
         if not rt.in_bounds(x,y): return None
@@ -71,7 +71,7 @@ class ActionExecutor:
         return next((f for f in rt.water.features if f.feature_id==fid),None) if fid else None
     def execute(self, action: str, *, dx: int|None=None, dy: int|None=None,
                 x: int|None=None, y: int|None=None, platform_id: str|None=None,
-                item: str|None=None, quantity: int=1) -> ActionEvent:
+                item: str|None=None, quantity: int=1, resource_kind: str|None=None) -> ActionEvent:
         if self.runtime.terminal or not self.runtime.agent.alive:
             raise ActionSystemError("Cannot execute actions after the episode has ended.")
         if not isinstance(action,str): raise ActionSystemError("Action name must be a string.")
@@ -103,8 +103,8 @@ class ActionExecutor:
             ag.energy=min(float(survival["maximum_energy"]),ag.energy+gain)
             change={"rest_energy_gain":round(ag.energy-before_rest,4)}
         elif name=="HARVEST":
-            params={"platform_id":platform_id,"x":x,"y":y}; self.consecutive_look_actions=0
-            p=self._platform(platform_id,x,y)
+            params={"platform_id":platform_id,"x":x,"y":y,"resource_kind":resource_kind}; self.consecutive_look_actions=0
+            p=self._platform(platform_id,x,y,resource_kind)
             if p is None: success=False; reason="no_resource_platform_at_target"
             elif max(abs(p.x-ag.x),abs(p.y-ag.y))>1: success=False; reason="resource_not_adjacent"
             else:

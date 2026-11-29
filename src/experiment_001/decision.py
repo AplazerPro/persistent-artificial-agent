@@ -43,13 +43,14 @@ class AgentController:
     free after movement.
     """
     MOVE_DELTAS=((-1,-1),(-1,0),(-1,1),(0,-1),(0,1),(1,-1),(1,0),(1,1))
-    def __init__(self, executor: ActionExecutor, *, seed: int=1, exploration_rate: float=0.1):
+    def __init__(self, executor: ActionExecutor, *, seed: int=1, exploration_rate: float=0.1, learning_enabled: bool=True):
         if not 0.0 <= exploration_rate <= 1.0:
             raise ValueError("exploration_rate must be between 0 and 1.")
         self.executor=executor
         cfg=executor.runtime.config["learning"]
         self.q_agent=QLearningAgent(float(cfg["learning_rate"]),float(cfg["discount_factor"]))
         self.exploration_rate=exploration_rate
+        self.learning_enabled=bool(learning_enabled)
         self.rng=random.Random(seed)
         self.last_observation: dict[str,Any] | None=None
         self.records:list[DecisionRecord]=[]
@@ -88,7 +89,11 @@ class AgentController:
         return list(dict.fromkeys(actions))
     def choose_action(self,state: tuple[Any,...],actions: list[str]) -> tuple[str,dict[str,float],bool]:
         if not actions: raise ValueError("No actions available.")
-        values=self.q_agent.available_values(state,actions)
+        if self.learning_enabled:
+            values=self.q_agent.available_values(state,actions)
+        else:
+            known=self.q_agent.q_values.get(state,{})
+            values={action:known.get(action,0.0) for action in actions}
         if self.rng.random()<self.exploration_rate:
             return self.rng.choice(actions),values,True
         maximum=max(values.values())
@@ -122,7 +127,8 @@ class AgentController:
         next_state=self.state()
         next_actions=[] if event.terminal else self.available_actions()
         reward=float(terminal_reward_fn(event)) if event.terminal and terminal_reward_fn is not None else float(terminal_reward)
-        updated=self.q_agent.update(state,chosen,reward,next_state,next_actions,terminal=event.terminal)
+        updated=(self.q_agent.update(state,chosen,reward,next_state,next_actions,terminal=event.terminal)
+                 if self.learning_enabled else 0.0)
         record=DecisionRecord(state,chosen,values,explored,event,updated)
         self.records.append(record)
         return record

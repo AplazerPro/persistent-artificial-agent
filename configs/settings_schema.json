@@ -20,6 +20,8 @@
         {"path":"environment.water_generation.lakes.enabled","label":"Generate lakes","type":"boolean","description":"Allow lakes to appear; lakes are not guaranteed."},
         {"path":"environment.water_generation.ponds.enabled","label":"Generate ponds","type":"boolean","description":"Allow ponds to appear; ponds are not guaranteed."},
         {"path":"environment.water_generation.small_sources.enabled","label":"Generate small water sources","type":"boolean","description":"Allow rare small water sources."},
+        {"path":"environment.water_generation.wetland_water.enabled","label":"Generate wetland water","type":"boolean","description":"Allow sparse, separately identifiable water sources on wetland tiles. Wetland terrain alone is not water."},
+        {"path":"environment.water_generation.wetland_water.tile_probability","label":"Wetland-water tile probability","type":"number","min":0,"max":1,"unit":"probability","description":"Chance that each eligible wetland tile receives a small accessible water source. 0.08 means about 8% on average, not a guarantee."},
         {"path":"environment.water_generation.lakes.frequency","label":"Lake frequency","type":"choice","options":["common","uncommon","rare"],"description":"Relative likelihood of lakes appearing; no frequency guarantees a lake."},
         {"path":"environment.water_generation.ponds.frequency","label":"Pond frequency","type":"choice","options":["common","uncommon","rare"],"description":"Relative likelihood of ponds appearing; no frequency guarantees a pond."},
         {"path":"environment.water_generation.rivers.frequency","label":"River frequency","type":"choice","options":["common","uncommon","rare"],"description":"Relative likelihood of rivers appearing; no frequency guarantees a river."},
@@ -55,7 +57,7 @@
       "description": "Q-learning parameters and persistence.",
       "settings": [
         {"path":"learning.learning_rate","label":"Learning rate (alpha)","type":"number","min":0.0001,"max":1,"description":"How strongly new experience changes a Q-value."},
-        {"path":"learning.discount_factor","label":"Discount factor (gamma)","type":"number","min":0,"max":1,"description":"How much future estimated reward contributes to an update."},
+        {"path":"learning.discount_factor","label":"Discount factor (gamma)","type":"number","min":0,"max":1,"description":"How much future estimated reward contributes to a Q-value update."},
         {"path":"learning.q_table_persists_between_episodes","label":"Retain Q-table","type":"boolean","description":"Keep learned action values between episodes."},
         {"path":"learning.exploration_counts_persist_between_episodes","label":"Retain exploration counts","type":"boolean","description":"Keep recorded exploration counts between episodes."}
       ]

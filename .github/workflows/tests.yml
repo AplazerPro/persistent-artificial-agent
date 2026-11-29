@@ -22,9 +22,9 @@ jobs:
       - name: Run 100-seed world-generation audit
         run: python audit_water_generation.py --count 100 --output-dir reports
       - name: Upload audit reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: water-audit-001-reports
           path: reports/water-audit-001.*
           if-no-files-found: error
-        if: always()

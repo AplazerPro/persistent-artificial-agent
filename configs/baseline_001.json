@@ -1,7 +1,7 @@
 {
   "experiment_id": "experiment_001",
   "configuration_id": "baseline_001",
-  "configuration_version": 1,
+  "configuration_version": 2,
   "status": "baseline",
   "description": "Initial approved baseline configuration. Treat this profile as immutable during baseline runs; duplicate it for experimental changes.",
   "environment": {
@@ -33,6 +33,7 @@
       "ponds": {"enabled": true, "frequency": "common"},
       "rivers": {"enabled": true, "frequency": "uncommon", "narrow_connected_paths": true},
       "small_sources": {"enabled": true, "frequency": "rare"},
+      "wetland_water": {"enabled": true, "tile_probability": 0.08},
       "guarantee_near_spawn": false,
       "guarantee_per_world": false,
       "advanced_hydrology": false

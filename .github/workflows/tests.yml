@@ -25,6 +25,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: water-audit-001-reports
-          path: reports/water-audit-001.*
+          name: water-audit-002-reports
+          path: reports/water-audit-002.*
           if-no-files-found: error

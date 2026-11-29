@@ -16,7 +16,13 @@ class WaterGenerationError(ValueError):
     """Raised when water settings or terrain input are invalid."""
 
 
-CAPACITIES = {"lake": 100, "pond": 50, "river": None, "small_source": 10}
+CAPACITIES = {
+    "lake": 100,
+    "pond": 50,
+    "river": None,
+    "small_source": 10,
+    "wetland_water": 10,
+}
 
 
 @dataclass(frozen=True)
@@ -102,7 +108,6 @@ def _grow_pool(
             break
         candidates = list(frontier)
         rng.shuffle(candidates)
-        # Prefer lower, wetter ground, while retaining irregular boundaries.
         candidates.sort(
             key=lambda p: (
                 terrain.elevation[p[1]][p[0]] * 0.65
@@ -121,6 +126,11 @@ def _river_path(
     rng: random.Random,
     occupied: set[tuple[int, int]],
 ) -> list[tuple[int, int]]:
+    """Build an irregular path that descends or stays almost level.
+
+    Small local rises of at most 0.02 are tolerated as terrain noise. Larger
+    uphill steps are rejected, rather than allowing the old 0.12 rise.
+    """
     width, height = terrain.width, terrain.height
     starts = [
         (x, y)
@@ -143,15 +153,23 @@ def _river_path(
         ]
         if not options:
             break
-        options.sort(
+
+        current_elevation = terrain.elevation[current[1]][current[0]]
+        admissible = [
+            point for point in options
+            if terrain.elevation[point[1]][point[0]] <= current_elevation + 0.02
+        ]
+        if not admissible:
+            break
+
+        # Prefer the lowest next tile. A small independent jitter prevents
+        # identical-looking routes when several choices have similar height.
+        admissible.sort(
             key=lambda p: (
-                terrain.elevation[p[1]][p[0]] + rng.random() * 0.035
+                terrain.elevation[p[1]][p[0]] + rng.random() * 0.015
             )
         )
-        nxt = options[0]
-        # A path generally descends; stop rather than force a physically implausible loop.
-        if terrain.elevation[nxt[1]][nxt[0]] > terrain.elevation[current[1]][current[0]] + 0.12:
-            break
+        nxt = admissible[0]
         path.append(nxt)
         seen.add(nxt)
         current = nxt
@@ -161,10 +179,11 @@ def _river_path(
 
 
 def generate_water(terrain: TerrainWorld, config: dict[str, Any], seed: int | None = None) -> WaterWorld:
-    """Generate reproducible lakes, ponds, rivers and small sources.
+    """Generate reproducible lakes, ponds, rivers and small water sources.
 
-    The water RNG is independent of terrain RNG. Water overlays terrain but
-    never changes its classification or elevation/moisture fields.
+    Water overlays terrain but never changes terrain classification or its
+    elevation/moisture fields. Wetland water is a distinct, sparse feature:
+    wetland terrain alone does not imply accessible water.
     """
     actual_seed = terrain.seed if seed is None else seed
     if not isinstance(actual_seed, int) or isinstance(actual_seed, bool):
@@ -174,8 +193,9 @@ def generate_water(terrain: TerrainWorld, config: dict[str, Any], seed: int | No
 
     settings = config.get("environment", {}).get("water_generation", {})
     width, height = terrain.width, terrain.height
+    empty_layer = [[None for _ in range(width)] for _ in range(height)]
     if not settings.get("enabled", False):
-        return WaterWorld(actual_seed, width, height, [], [[None for _ in range(width)] for _ in range(height)])
+        return WaterWorld(actual_seed, width, height, [], empty_layer)
 
     rng = random.Random(_subseed(actual_seed, "placement"))
     occupied: set[tuple[int, int]] = set()
@@ -193,7 +213,12 @@ def generate_water(terrain: TerrainWorld, config: dict[str, Any], seed: int | No
         kind_settings = settings.get(key, {})
         if not kind_settings.get("enabled", False):
             continue
-        count = _target_count(random.Random(_subseed(actual_seed, key)), kind, area, kind_settings.get("frequency", "common"))
+        count = _target_count(
+            random.Random(_subseed(actual_seed, key)),
+            kind,
+            area,
+            kind_settings.get("frequency", "common"),
+        )
         for _ in range(count):
             candidates = [
                 (x, y) for y in range(height) for x in range(width)
@@ -203,10 +228,11 @@ def generate_water(terrain: TerrainWorld, config: dict[str, Any], seed: int | No
             ]
             if not candidates:
                 break
-            candidates.sort(key=lambda p: terrain.elevation[p[1]][p[0]] - terrain.moisture[p[1]][p[0]] * 0.25)
+            candidates.sort(
+                key=lambda p: terrain.elevation[p[1]][p[0]]
+                - terrain.moisture[p[1]][p[0]] * 0.25
+            )
             pool_rng = random.Random(_subseed(actual_seed, f"{key}:{len(features)}"))
-            # Try several geographically suitable centers. Reject undersized pools
-            # instead of creating a one-tile "pond" when a center is isolated.
             candidate_pool = candidates[:max(1, min(12, len(candidates)))]
             pool_rng.shuffle(candidate_pool)
             target = pool_rng.randint(8, 16) if kind == "lake" else pool_rng.randint(3, 7)
@@ -219,14 +245,28 @@ def generate_water(terrain: TerrainWorld, config: dict[str, Any], seed: int | No
 
     river_settings = settings.get("rivers", {})
     if river_settings.get("enabled", False):
-        count = _target_count(random.Random(_subseed(actual_seed, "rivers")), "river", area, river_settings.get("frequency", "uncommon"))
+        count = _target_count(
+            random.Random(_subseed(actual_seed, "rivers")),
+            "river",
+            area,
+            river_settings.get("frequency", "uncommon"),
+        )
         for index in range(count):
-            path = _river_path(terrain, random.Random(_subseed(actual_seed, f"river:{index}")), occupied)
+            path = _river_path(
+                terrain,
+                random.Random(_subseed(actual_seed, f"river:{index}")),
+                occupied,
+            )
             add("river", path)
 
     source_settings = settings.get("small_sources", {})
     if source_settings.get("enabled", False):
-        count = _target_count(random.Random(_subseed(actual_seed, "small-sources")), "small_source", area, source_settings.get("frequency", "rare"))
+        count = _target_count(
+            random.Random(_subseed(actual_seed, "small-sources")),
+            "small_source",
+            area,
+            source_settings.get("frequency", "rare"),
+        )
         candidates = [
             (x, y) for y in range(height) for x in range(width)
             if (x, y) not in occupied and terrain.moisture[y][x] >= 0.58
@@ -234,6 +274,29 @@ def generate_water(terrain: TerrainWorld, config: dict[str, Any], seed: int | No
         rng.shuffle(candidates)
         for point in candidates[:count]:
             add("small_source", [point])
+
+    wetland_settings = settings.get("wetland_water", {})
+    if wetland_settings.get("enabled", False):
+        probability = wetland_settings.get("tile_probability", 0.08)
+        if (
+            not isinstance(probability, (int, float))
+            or isinstance(probability, bool)
+            or not 0.0 <= probability <= 1.0
+        ):
+            raise WaterGenerationError(
+                "Wetland-water tile_probability must be between 0 and 1."
+            )
+        wetland_rng = random.Random(_subseed(actual_seed, "wetland-water"))
+        candidates = [
+            (x, y) for y in range(height) for x in range(width)
+            if (x, y) not in occupied
+            and terrain.terrain[y][x] == "wetland"
+            and terrain.moisture[y][x] > 0.50
+            and terrain.elevation[y][x] < 0.28
+        ]
+        for point in candidates:
+            if wetland_rng.random() < probability:
+                add("wetland_water", [point])
 
     tile_features: list[list[str | None]] = [[None for _ in range(width)] for _ in range(height)]
     for feature in features:

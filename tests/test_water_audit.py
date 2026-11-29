@@ -11,9 +11,14 @@ class TestWaterAudit(unittest.TestCase):
         self.assertEqual(report["audit"]["seed_count"], 100)
         self.assertEqual(report["audit"]["start_seed"], 1)
         self.assertEqual(report["audit"]["end_seed"], 100)
-        self.assertEqual(set(report["feature_summary"]), {"lake", "pond", "river", "small_source"})
+        self.assertEqual(
+            set(report["feature_summary"]),
+            {"lake", "pond", "river", "small_source", "wetland_water"},
+        )
         self.assertIn("worlds_without_any_water", report["world_summary"])
+        self.assertIn("wetland_tiles_with_accessible_water_share", report["world_summary"])
         self.assertIn("step_counts", report["river_elevation"])
+        self.assertLessEqual(report["river_elevation"]["maximum_uphill_step"], 0.0200000001)
         self.assertEqual(report["structural_violation_count"], 0)
 
 

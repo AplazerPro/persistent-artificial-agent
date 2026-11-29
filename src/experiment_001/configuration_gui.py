@@ -17,7 +17,6 @@ from .configuration import (
     ConfigurationError,
     _get_path,
     _set_path,
-    duplicate_profile,
     load_configuration,
     load_schema,
     save_profile,
@@ -257,7 +256,8 @@ class SettingsApp(tk.Tk):
         if not new_id:
             return
         try:
-            duplicate_profile(self.profile_id, new_id.strip())
+            candidate = self._collect_values()
+            save_profile(candidate, new_id.strip())
             self.profile_id = new_id.strip()
             self.config_data = load_configuration(self.profile_id)
             self.dirty = False

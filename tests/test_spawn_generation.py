@@ -10,9 +10,10 @@ class TestSpawnGeneration(unittest.TestCase):
         cfg=load_configuration("resource_density_half_001")
         t=generate_terrain(cfg,seed); w=generate_water(t,cfg); r=generate_resources(t,cfg)
         return t,w,r
-    def test_spawn_is_inside_world(self):
+    def test_spawn_is_inside_world_and_dry(self):
         t,w,r=self.build_world(1); s=generate_spawn(t,w,r)
         self.assertTrue(0<=s.x<t.width and 0<=s.y<t.height)
+        self.assertIsNone(w.tile_features[s.y][s.x])
     def test_reproducible_same_seed(self):
         world=self.build_world(2026)
         self.assertEqual(generate_spawn(*world).to_dict(),generate_spawn(*world).to_dict())

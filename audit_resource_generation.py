@@ -27,6 +27,7 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
     totals = Counter()
     terrain_overlap = {kind: Counter() for kind in RESOURCE_TYPES}
     cluster_sizes = {kind: Counter() for kind in RESOURCE_TYPES}
+    cluster_type_totals = {kind: Counter() for kind in RESOURCE_TYPES}
     nearest_food_distances = []
     worlds_without_food = 0
     worlds_without_any_resource = 0
@@ -39,6 +40,8 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
         counts = resources.platform_counts()
         totals.update(counts)
         cluster_counts = resources.cluster_counts()
+        for kind, mix_counts in cluster_counts.items():
+            cluster_type_totals[kind].update(mix_counts)
         cluster_groups = defaultdict(list)
         unique_kind_tiles = set()
         for p in resources.platforms:
@@ -100,6 +103,7 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
         cluster_summary[kind] = {
             "cluster_count": sum(values.values()),
             "actual_platforms_per_cluster_distribution": dict(sorted(values.items())),
+            "observed_cluster_type_counts": dict(cluster_type_totals[kind]),
         }
     return {
         "audit": {

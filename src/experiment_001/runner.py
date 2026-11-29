@@ -49,15 +49,18 @@ def terminal_reward(runtime: WorldRuntime) -> tuple[float,float,float]:
 class ExperimentRunner:
     """Runs episodes sequentially while retaining Q-table/action-count memory."""
     def __init__(self, profile_id: str="baseline_001", *, exploration_rate: float=0.1,
-                 checkpoint_path: str|Path|None=None):
+                 checkpoint_path: str|Path|None=None, learning_enabled: bool=True):
         self.profile_id=profile_id
         self.exploration_rate=exploration_rate
         self.checkpoint_path=Path(checkpoint_path) if checkpoint_path is not None else None
+        self.learning_enabled=bool(learning_enabled)
         self.controller: AgentController|None=None
         self.episodes_completed=0
         self.total_actions=0
         self._resume_path: Path|None=None
     def load_checkpoint(self,path: str|Path) -> None:
+        if not self.learning_enabled:
+            raise ValueError("Control condition cannot load a learning checkpoint.")
         self._resume_path=Path(path)
         self.controller=None
     def save_checkpoint(self,path: str|Path|None=None) -> None:
@@ -69,10 +72,11 @@ class ExperimentRunner:
         runtime=create_world_runtime(self.profile_id,seed)
         executor=ActionExecutor(runtime)
         agent_seed=seed+0xA17
-        controller=AgentController(executor,seed=agent_seed,exploration_rate=self.exploration_rate)
+        controller=AgentController(executor,seed=agent_seed,exploration_rate=self.exploration_rate,learning_enabled=self.learning_enabled)
         if self.controller is not None:
-            controller.q_agent.q_values=self.controller.q_agent.q_values
-            controller.q_agent.update_count=self.controller.q_agent.update_count
+            if self.learning_enabled:
+                controller.q_agent.q_values=self.controller.q_agent.q_values
+                controller.q_agent.update_count=self.controller.q_agent.update_count
             controller.action_counts=self.controller.action_counts
             controller.rng.setstate(self.controller.rng.getstate())
         elif self._resume_path is not None:
@@ -115,15 +119,15 @@ class ExperimentRunner:
             runtime.tick,runtime.day,duration,runtime.agent.energy,runtime.agent.hunger,quality,reward,
             executed,action_counts,successful,failed,harvested,water,consumed,round(rest_gain,4),regrowth,
             trace if keep_trace else None)
-        if self.checkpoint_path is not None:
+        if self.checkpoint_path is not None and self.learning_enabled:
             self.save_checkpoint()
         return result
     def run_many(self,seeds:list[int], *, max_actions_per_episode: int|None=None, keep_trace: bool=False) -> list[EpisodeResult]:
         return [self.run_episode(seed,max_actions=max_actions_per_episode,keep_trace=keep_trace) for seed in seeds]
     def learning_summary(self) -> dict[str,Any]:
         if self.controller is None:
-            return {"episodes_completed":self.episodes_completed,"total_actions":self.total_actions,"learning_loaded":False}
+            return {"condition":"learning" if self.learning_enabled else "control","learning_enabled":self.learning_enabled,"episodes_completed":self.episodes_completed,"total_actions":self.total_actions,"learning_loaded":False}
         q=self.controller.q_agent
-        return {"episodes_completed":self.episodes_completed,"total_actions":self.total_actions,
+        return {"condition":"learning" if self.learning_enabled else "control","learning_enabled":self.learning_enabled,"episodes_completed":self.episodes_completed,"total_actions":self.total_actions,
             "q_state_count":len(q.q_values),"q_entry_count":sum(len(v) for v in q.q_values.values()),
             "q_update_count":q.update_count,"state_action_visit_count":sum(self.controller.action_counts.values())}

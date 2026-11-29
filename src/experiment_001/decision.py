@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import random
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from .actions import ActionExecutor, ActionEvent
 from .inventory import count_items
 from .q_learning import QLearningAgent
@@ -110,7 +110,7 @@ class AgentController:
         if verb=="USE":
             return self.executor.execute("USE",item=parts[1])
         return self.executor.execute(verb)
-    def step(self, *, terminal_reward: float=0.0) -> DecisionRecord:
+    def step(self, *, terminal_reward: float=0.0, terminal_reward_fn: Callable[[ActionEvent],float] | None=None) -> DecisionRecord:
         state=self.state()
         actions=self.available_actions()
         chosen,values,explored=self.choose_action(state,actions)
@@ -121,7 +121,8 @@ class AgentController:
             self.last_observation=event.observation
         next_state=self.state()
         next_actions=[] if event.terminal else self.available_actions()
-        updated=self.q_agent.update(state,chosen,float(terminal_reward),next_state,next_actions,terminal=event.terminal)
+        reward=float(terminal_reward_fn(event)) if event.terminal and terminal_reward_fn is not None else float(terminal_reward)
+        updated=self.q_agent.update(state,chosen,reward,next_state,next_actions,terminal=event.terminal)
         record=DecisionRecord(state,chosen,values,explored,event,updated)
         self.records.append(record)
         return record

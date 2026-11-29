@@ -32,8 +32,15 @@ def main() -> None:
     water = generate_water(terrain, config)
 
     symbols = dict(TERRAIN_SYMBOLS)
+    feature_symbols = {
+        "lake": "L",
+        "pond": "P",
+        "river": "R",
+        "small_source": "s",
+        "wetland_water": "w",
+    }
     for feature in water.features:
-        symbol = {"lake": "L", "pond": "P", "river": "R", "small_source": "s"}[feature.kind]
+        symbol = feature_symbols[feature.kind]
         for x, y in feature.tiles:
             symbols[f"{x},{y}"] = symbol
 
@@ -44,7 +51,7 @@ def main() -> None:
         print("".join(symbols.get(f"{x},{y}", TERRAIN_SYMBOLS[tile]) for x, tile in enumerate(row)))
     print()
     print("Legend: . grassland | T forest | ^ rocky | ~ wetland | , other")
-    print("        L lake | P pond | R river | s small source")
+    print("        L lake | P pond | R river | s small source | w wetland water")
     print("Terrain counts:", terrain.terrain_counts())
     print("Water feature counts:", water.feature_counts())
     for feature in water.features:

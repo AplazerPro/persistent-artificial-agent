@@ -27,10 +27,12 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
     totals = Counter()
     terrain_overlap = {kind: Counter() for kind in RESOURCE_TYPES}
     cluster_sizes = {kind: Counter() for kind in RESOURCE_TYPES}
+    cluster_distance_counts = {kind: Counter() for kind in RESOURCE_TYPES}
     cluster_type_totals = {kind: Counter() for kind in RESOURCE_TYPES}
     nearest_food_distances = []
     worlds_without_food = 0
     worlds_without_any_resource = 0
+    total_unique_resource_tiles = 0
     structural_violations = []
     rows = []
     cluster_settings = config.get("environment", {}).get("resources", {}).get("clusters", {})
@@ -70,7 +72,9 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
                 structural_violations.append({"seed": seed, "issue": "cluster_size_exceeded", "cluster_id": cluster_id, "size": len(members)})
             radius = {"individual": 0, "small": cluster_settings.get("small_max_radius_tiles", 2), "large": cluster_settings.get("large_max_radius_tiles", 4)}[cluster_type]
             x0, y0 = members[0].x, members[0].y
-            if any(max(abs(p.x-x0), abs(p.y-y0)) > radius for p in members):
+            distances = [max(abs(p.x-x0), abs(p.y-y0)) for p in members]
+            cluster_distance_counts[kind].update(distances)
+            if any(distance > radius for distance in distances):
                 structural_violations.append({"seed": seed, "issue": "cluster_radius_exceeded", "cluster_id": cluster_id})
 
         lookup_ids = {pid for row in resources.tile_platforms for tile in row for pid in tile}
@@ -79,6 +83,8 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
             structural_violations.append({"seed": seed, "issue": "tile_lookup_mismatch"})
 
         food = [p for p in resources.platforms if p.kind in FOOD_TYPES]
+        unique_resource_tiles = {(p.x, p.y) for p in resources.platforms}
+        total_unique_resource_tiles += len(unique_resource_tiles)
         worlds_without_food += not food
         worlds_without_any_resource += not resources.platforms
         spawn_rng_seed = int.from_bytes(hashlib.sha256(
@@ -92,6 +98,7 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
         rows.append({
             "seed": seed,
             "resource_counts": counts,
+            "unique_resource_tiles": len(unique_resource_tiles),
             "cluster_counts": cluster_counts,
             "nearest_food_distance_chebyshev": nearest_food,
             "spawn": list(spawn),
@@ -106,6 +113,7 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
             "cluster_count": sum(values.values()),
             "actual_platforms_per_cluster_distribution": dict(sorted(values.items())),
             "observed_cluster_type_counts": dict(cluster_type_totals[kind]),
+            "chebyshev_distance_distribution_from_cluster_center": dict(sorted(cluster_distance_counts[kind].items())),
         }
     return {
         "audit": {
@@ -123,7 +131,8 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
             "worlds_without_food": worlds_without_food,
             "total_platforms_by_type": dict(totals),
             "mean_platforms_per_world": {kind: totals[kind] / count for kind in RESOURCE_TYPES},
-            "mean_resource_platform_share_of_map": sum(totals.values()) / (count * area),
+            "mean_resource_platforms_per_world": sum(totals.values()) / count,
+            "mean_unique_resource_tile_share_of_map": total_unique_resource_tiles / (count * area),
             "nearest_food_chebyshev_distance_mean": statistics.mean(nearest_food_distances) if nearest_food_distances else None,
             "nearest_food_chebyshev_distance_median": statistics.median(nearest_food_distances) if nearest_food_distances else None,
             "nearest_food_distance_sample_count": len(nearest_food_distances),

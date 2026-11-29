@@ -70,16 +70,15 @@ def _neighbors(x: int, y: int, width: int, height: int) -> list[tuple[int, int]]
     ]
 
 
-def _target_count(rng: random.Random, kind: str, area: int) -> int:
-    """Small map-scaled count ranges; no feature is guaranteed."""
+def _target_count(rng: random.Random, kind: str, area: int, frequency: str) -> int:
+    """Select a small map-scaled count; frequency is configurable, never guaranteed."""
     scale = max(0.25, area / 400.0)
-    if kind == "lake":
-        return sum(rng.random() < min(0.85, 0.70 * scale) for _ in range(1))
-    if kind == "pond":
-        return sum(rng.random() < min(0.95, 0.90 * scale) for _ in range(2))
-    if kind == "river":
-        return sum(rng.random() < min(0.65, 0.35 * scale) for _ in range(1))
-    return sum(rng.random() < min(0.70, 0.45 * scale) for _ in range(1))
+    base_probability = {"common": 0.70, "uncommon": 0.35, "rare": 0.15}.get(frequency)
+    if base_probability is None:
+        raise WaterGenerationError(f"Unsupported frequency for {kind}: {frequency}")
+    attempts = 2 if kind == "pond" else 1
+    probability = min(0.95, base_probability * scale)
+    return sum(rng.random() < probability for _ in range(attempts))
 
 
 def _grow_pool(
@@ -194,7 +193,7 @@ def generate_water(terrain: TerrainWorld, config: dict[str, Any], seed: int | No
         kind_settings = settings.get(key, {})
         if not kind_settings.get("enabled", False):
             continue
-        count = _target_count(random.Random(_subseed(actual_seed, key)), kind, area)
+        count = _target_count(random.Random(_subseed(actual_seed, key)), kind, area, kind_settings.get("frequency", "common"))
         for _ in range(count):
             candidates = [
                 (x, y) for y in range(height) for x in range(width)
@@ -213,14 +212,14 @@ def generate_water(terrain: TerrainWorld, config: dict[str, Any], seed: int | No
 
     river_settings = settings.get("rivers", {})
     if river_settings.get("enabled", False):
-        count = _target_count(random.Random(_subseed(actual_seed, "rivers")), "river", area)
+        count = _target_count(random.Random(_subseed(actual_seed, "rivers")), "river", area, river_settings.get("frequency", "uncommon"))
         for index in range(count):
             path = _river_path(terrain, random.Random(_subseed(actual_seed, f"river:{index}")), occupied)
             add("river", path)
 
     source_settings = settings.get("small_sources", {})
     if source_settings.get("enabled", False):
-        count = _target_count(random.Random(_subseed(actual_seed, "small-sources")), "small_source", area)
+        count = _target_count(random.Random(_subseed(actual_seed, "small-sources")), "small_source", area, source_settings.get("frequency", "rare"))
         candidates = [
             (x, y) for y in range(height) for x in range(width)
             if (x, y) not in occupied and terrain.moisture[y][x] >= 0.58

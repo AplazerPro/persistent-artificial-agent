@@ -138,14 +138,14 @@ class ActionExecutor:
             if item=="water" and count_items(ag.inventory,"water")>0:
                 remove_item(ag.inventory,"water",1)
                 gain=float(settings.get("drink_energy_gain",0.2))
-                ag.energy=min(float(survival["maximum_energy"]),ag.energy+gain)
-                cost=float(settings.get("collect_water_energy_cost",0.1)); ag.energy=max(0.0,ag.energy-cost)
+                cost=float(settings.get("collect_water_energy_cost",0.1))
+                ag.energy=min(float(survival["maximum_energy"]),max(0.0,ag.energy+gain-cost))
                 change={"used_item":"water","energy_gain":gain}
             elif item in FOOD_EFFECTS and count_items(ag.inventory,item)>0:
                 remove_item(ag.inventory,item,1); effects=FOOD_EFFECTS[item]
-                ag.energy=min(float(survival["maximum_energy"]),ag.energy+effects["energy"])
+                cost=float(settings.get("eat_energy_cost",1.5))
+                ag.energy=min(float(survival["maximum_energy"]),max(0.0,ag.energy+effects["energy"]-cost))
                 ag.hunger=max(0.0,ag.hunger-effects["hunger"])
-                cost=float(settings.get("eat_energy_cost",1.5)); ag.energy=max(0.0,ag.energy-cost)
                 change={"used_item":item,"energy_gain":effects["energy"],"hunger_reduction":effects["hunger"]}
             else: success=False; reason="item_not_usable_or_not_carried"
         elif name=="COLLECT_WATER":

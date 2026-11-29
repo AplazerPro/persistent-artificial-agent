@@ -147,19 +147,6 @@ def _suitability(kind: str, terrain_type: str, strength: str) -> float:
     return max(0.0, 1.0 + blend * (modifier - 1.0))
 
 
-def _weighted_choice(rng: random.Random, items: list[tuple[int, int]], weights: list[float]) -> tuple[int, int]:
-    total = sum(weights)
-    if total <= 0:
-        return rng.choice(items)
-    threshold = rng.random() * total
-    running = 0.0
-    for item, weight in zip(items, weights):
-        running += weight
-        if running >= threshold:
-            return item
-    return items[-1]
-
-
 def generate_resources(terrain: TerrainWorld, config: dict[str, Any], seed: int | None = None) -> ResourceWorld:
     """Create resource platforms using separate deterministic RNG streams per type."""
     if not isinstance(terrain, TerrainWorld):
@@ -170,7 +157,6 @@ def generate_resources(terrain: TerrainWorld, config: dict[str, Any], seed: int 
 
     settings = config.get("environment", {}).get("resources", {})
     width, height = terrain.width, terrain.height
-    area = width * height
     strength = settings.get("terrain_suitability_strength", "moderate")
     probabilities = settings.get("base_placement_event_probabilities", {})
     cluster_probabilities = settings.get("cluster_probabilities", {})
@@ -189,6 +175,7 @@ def generate_resources(terrain: TerrainWorld, config: dict[str, Any], seed: int 
     platforms: list[ResourcePlatform] = []
     occupied_by_kind: dict[str, set[tuple[int, int]]] = {kind: set() for kind in RESOURCE_TYPES}
     cluster_counter: dict[str, int] = {kind: 0 for kind in RESOURCE_TYPES}
+    platform_counter: dict[str, int] = {kind: 0 for kind in RESOURCE_TYPES}
 
     for kind in RESOURCE_TYPES:
         definition = RESOURCE_DEFINITIONS[kind]
@@ -232,7 +219,6 @@ def generate_resources(terrain: TerrainWorld, config: dict[str, Any], seed: int 
                 point for point in _neighbors(center, width, height, radius)
                 if point not in occupied_by_kind[kind]
             ]
-            weights = [_suitability(kind, terrain.terrain[y][x], strength) for x, y in candidates]
             # Pick nearby, irregular positions without a square/line template.
             rng.shuffle(candidates)
             candidates.sort(key=lambda p: (
@@ -248,7 +234,8 @@ def generate_resources(terrain: TerrainWorld, config: dict[str, Any], seed: int 
                     chosen.append(point)
 
             for x, y in chosen:
-                platform_id = f"{kind}_{len([p for p in platforms if p.kind == kind]) + 1:04d}"
+                platform_counter[kind] += 1
+                platform_id = f"{kind}_{platform_counter[kind]:04d}"
                 platforms.append(ResourcePlatform(
                     platform_id=platform_id, kind=kind, x=x, y=y,
                     cluster_id=cluster_id, cluster_type=cluster_type,

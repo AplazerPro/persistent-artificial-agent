@@ -1,0 +1,237 @@
+"""Deterministic water-feature generation on a layer separate from terrain.
+
+This is deliberately stylized first-pass geography, not a physical watershed model.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+import hashlib
+import random
+from typing import Any
+
+from .terrain import TerrainWorld
+
+
+class WaterGenerationError(ValueError):
+    """Raised when water settings or terrain input are invalid."""
+
+
+CAPACITIES = {"lake": 100, "pond": 50, "river": None, "small_source": 10}
+
+
+@dataclass(frozen=True)
+class WaterFeature:
+    feature_id: str
+    kind: str
+    tiles: list[tuple[int, int]]
+    capacity_units: int | None
+
+    def to_dict(self) -> dict[str, Any]:
+        value = asdict(self)
+        value["tiles"] = [list(tile) for tile in self.tiles]
+        return value
+
+
+@dataclass(frozen=True)
+class WaterWorld:
+    seed: int
+    width: int
+    height: int
+    features: list[WaterFeature]
+    tile_features: list[list[str | None]]
+
+    def feature_counts(self) -> dict[str, int]:
+        counts = {kind: 0 for kind in CAPACITIES}
+        for feature in self.features:
+            counts[feature.kind] += 1
+        return counts
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "seed": self.seed,
+            "width": self.width,
+            "height": self.height,
+            "features": [feature.to_dict() for feature in self.features],
+            "tile_features": self.tile_features,
+        }
+
+
+def _subseed(seed: int, label: str) -> int:
+    raw = f"experiment-001:water:{seed}:{label}".encode("utf-8")
+    return int.from_bytes(hashlib.sha256(raw).digest()[:8], "big")
+
+
+def _neighbors(x: int, y: int, width: int, height: int) -> list[tuple[int, int]]:
+    return [
+        (nx, ny)
+        for ny in range(max(0, y - 1), min(height, y + 2))
+        for nx in range(max(0, x - 1), min(width, x + 2))
+        if (nx, ny) != (x, y)
+    ]
+
+
+def _target_count(rng: random.Random, kind: str, area: int) -> int:
+    """Small map-scaled count ranges; no feature is guaranteed."""
+    scale = max(0.25, area / 400.0)
+    if kind == "lake":
+        return sum(rng.random() < min(0.85, 0.70 * scale) for _ in range(1))
+    if kind == "pond":
+        return sum(rng.random() < min(0.95, 0.90 * scale) for _ in range(2))
+    if kind == "river":
+        return sum(rng.random() < min(0.65, 0.35 * scale) for _ in range(1))
+    return sum(rng.random() < min(0.70, 0.45 * scale) for _ in range(1))
+
+
+def _grow_pool(
+    terrain: TerrainWorld,
+    rng: random.Random,
+    occupied: set[tuple[int, int]],
+    center: tuple[int, int],
+    target: int,
+) -> list[tuple[int, int]]:
+    width, height = terrain.width, terrain.height
+    chosen = [center]
+    chosen_set = {center}
+    while len(chosen) < target:
+        frontier = {
+            point
+            for x, y in chosen
+            for point in _neighbors(x, y, width, height)
+            if point not in occupied and point not in chosen_set
+        }
+        if not frontier:
+            break
+        candidates = list(frontier)
+        rng.shuffle(candidates)
+        # Prefer lower, wetter ground, while retaining irregular boundaries.
+        candidates.sort(
+            key=lambda p: (
+                terrain.elevation[p[1]][p[0]] * 0.65
+                - terrain.moisture[p[1]][p[0]] * 0.35
+                + rng.random() * 0.18
+            )
+        )
+        point = candidates[0]
+        chosen.append(point)
+        chosen_set.add(point)
+    return chosen
+
+
+def _river_path(
+    terrain: TerrainWorld,
+    rng: random.Random,
+    occupied: set[tuple[int, int]],
+) -> list[tuple[int, int]]:
+    width, height = terrain.width, terrain.height
+    starts = [
+        (x, y)
+        for y in range(height)
+        for x in range(width)
+        if (x, y) not in occupied and terrain.elevation[y][x] >= 0.58
+    ]
+    if not starts:
+        return []
+    rng.shuffle(starts)
+    start = starts[0]
+    path = [start]
+    seen = {start}
+    current = start
+    limit = max(5, min(18, (width + height) // 2))
+    while len(path) < limit:
+        options = [
+            point for point in _neighbors(*current, width, height)
+            if point not in occupied and point not in seen
+        ]
+        if not options:
+            break
+        options.sort(
+            key=lambda p: (
+                terrain.elevation[p[1]][p[0]] + rng.random() * 0.035
+            )
+        )
+        nxt = options[0]
+        # A path generally descends; stop rather than force a physically implausible loop.
+        if terrain.elevation[nxt[1]][nxt[0]] > terrain.elevation[current[1]][current[0]] + 0.12:
+            break
+        path.append(nxt)
+        seen.add(nxt)
+        current = nxt
+        if len(path) >= 5 and terrain.elevation[current[1]][current[0]] < 0.28:
+            break
+    return path if len(path) >= 5 else []
+
+
+def generate_water(terrain: TerrainWorld, config: dict[str, Any], seed: int | None = None) -> WaterWorld:
+    """Generate reproducible lakes, ponds, rivers and small sources.
+
+    The water RNG is independent of terrain RNG. Water overlays terrain but
+    never changes its classification or elevation/moisture fields.
+    """
+    actual_seed = terrain.seed if seed is None else seed
+    if not isinstance(actual_seed, int) or isinstance(actual_seed, bool):
+        raise WaterGenerationError("Water seed must be an integer.")
+    if not isinstance(terrain, TerrainWorld):
+        raise WaterGenerationError("A generated TerrainWorld is required.")
+
+    settings = config.get("environment", {}).get("water_generation", {})
+    width, height = terrain.width, terrain.height
+    if not settings.get("enabled", False):
+        return WaterWorld(actual_seed, width, height, [], [[None for _ in range(width)] for _ in range(height)])
+
+    rng = random.Random(_subseed(actual_seed, "placement"))
+    occupied: set[tuple[int, int]] = set()
+    features: list[WaterFeature] = []
+
+    def add(kind: str, tiles: list[tuple[int, int]]) -> None:
+        if not tiles:
+            return
+        feature_id = f"{kind}_{sum(1 for f in features if f.kind == kind) + 1:03d}"
+        features.append(WaterFeature(feature_id, kind, tiles, CAPACITIES[kind]))
+        occupied.update(tiles)
+
+    area = width * height
+    for kind, key in (("lake", "lakes"), ("pond", "ponds")):
+        kind_settings = settings.get(key, {})
+        if not kind_settings.get("enabled", False):
+            continue
+        count = _target_count(random.Random(_subseed(actual_seed, key)), kind, area)
+        for _ in range(count):
+            candidates = [
+                (x, y) for y in range(height) for x in range(width)
+                if (x, y) not in occupied
+                and terrain.moisture[y][x] >= 0.40
+                and terrain.elevation[y][x] <= (0.48 if kind == "lake" else 0.62)
+            ]
+            if not candidates:
+                break
+            candidates.sort(key=lambda p: terrain.elevation[p[1]][p[0]] - terrain.moisture[p[1]][p[0]] * 0.25)
+            pool_rng = random.Random(_subseed(actual_seed, f"{key}:{len(features)}"))
+            # Choose among the better geographical candidates, not always the single lowest tile.
+            center = pool_rng.choice(candidates[:max(1, min(12, len(candidates)))])
+            target = pool_rng.randint(8, 16) if kind == "lake" else pool_rng.randint(3, 7)
+            add(kind, _grow_pool(terrain, pool_rng, occupied, center, target))
+
+    river_settings = settings.get("rivers", {})
+    if river_settings.get("enabled", False):
+        count = _target_count(random.Random(_subseed(actual_seed, "rivers")), "river", area)
+        for index in range(count):
+            path = _river_path(terrain, random.Random(_subseed(actual_seed, f"river:{index}")), occupied)
+            add("river", path)
+
+    source_settings = settings.get("small_sources", {})
+    if source_settings.get("enabled", False):
+        count = _target_count(random.Random(_subseed(actual_seed, "small-sources")), "small_source", area)
+        candidates = [
+            (x, y) for y in range(height) for x in range(width)
+            if (x, y) not in occupied and terrain.moisture[y][x] >= 0.58
+        ]
+        rng.shuffle(candidates)
+        for point in candidates[:count]:
+            add("small_source", [point])
+
+    tile_features: list[list[str | None]] = [[None for _ in range(width)] for _ in range(height)]
+    for feature in features:
+        for x, y in feature.tiles:
+            tile_features[y][x] = feature.feature_id
+
+    return WaterWorld(actual_seed, width, height, features, tile_features)

@@ -2,10 +2,28 @@
 from __future__ import annotations
 from dataclasses import dataclass
 import random
+import json
+from pathlib import Path
 from typing import Any
 from .actions import ActionExecutor, ActionEvent
 from .inventory import count_items
 from .q_learning import QLearningAgent
+
+def _encode(value: Any) -> Any:
+    if isinstance(value, tuple):
+        return [_encode(v) for v in value]
+    if isinstance(value, list):
+        return [_encode(v) for v in value]
+    if isinstance(value, dict):
+        return {str(k): _encode(v) for k, v in value.items()}
+    return value
+
+def _decode(value: Any) -> Any:
+    if isinstance(value, list):
+        return tuple(_decode(v) for v in value)
+    if isinstance(value, dict):
+        return {k: _decode(v) for k, v in value.items()}
+    return value
 
 @dataclass
 class DecisionRecord:
@@ -35,6 +53,7 @@ class AgentController:
         self.rng=random.Random(seed)
         self.last_observation: dict[str,Any] | None=None
         self.records:list[DecisionRecord]=[]
+        self.action_counts: dict[tuple[tuple[Any,...],str],int]={}
     def state(self) -> tuple[Any,...]:
         rt=self.executor.runtime; ag=rt.agent
         energy_bin=min(10,int(ag.energy//10)); hunger_bin=min(10,int(ag.hunger//10))
@@ -95,6 +114,8 @@ class AgentController:
         state=self.state()
         actions=self.available_actions()
         chosen,values,explored=self.choose_action(state,actions)
+        count_key=(state,chosen)
+        self.action_counts[count_key]=self.action_counts.get(count_key,0)+1
         event=self._execute_label(chosen)
         if event.observation is not None:
             self.last_observation=event.observation
@@ -104,6 +125,50 @@ class AgentController:
         record=DecisionRecord(state,chosen,values,explored,event,updated)
         self.records.append(record)
         return record
-    def reset_observation(self) -> None:
-        """Clear per-episode observation cache; Q-values remain intact."""
+    def reset_episode(self) -> None:
+        """Clear episode-local observation and decision records; learning persists."""
         self.last_observation=None
+        self.records.clear()
+
+    def save_checkpoint(self, path: str | Path) -> None:
+        """Atomically save Q-values, action counts, and RNG state as JSON."""
+        payload={
+            "checkpoint_version":1,
+            "profile_id":self.executor.runtime.profile_id,
+            "learning_rate":self.q_agent.learning_rate,
+            "discount_factor":self.q_agent.discount_factor,
+            "exploration_rate":self.exploration_rate,
+            "update_count":self.q_agent.update_count,
+            "q_values":[{"state":_encode(state),"values":dict(values)}
+                for state,values in self.q_agent.q_values.items()],
+            "action_counts":[{"state":_encode(state),"action":action,"count":count}
+                for (state,action),count in self.action_counts.items()],
+            "rng_state":_encode(self.rng.getstate()),
+        }
+        target=Path(path)
+        target.parent.mkdir(parents=True,exist_ok=True)
+        temp=target.with_suffix(target.suffix+".tmp")
+        temp.write_text(json.dumps(payload,indent=2,sort_keys=True),encoding="utf-8")
+        temp.replace(target)
+
+    def load_checkpoint(self, path: str | Path) -> None:
+        """Load a checkpoint after validating version and learning parameters."""
+        payload=json.loads(Path(path).read_text(encoding="utf-8"))
+        if payload.get("checkpoint_version")!=1:
+            raise ValueError("Unsupported learning checkpoint version.")
+        if payload.get("profile_id")!=self.executor.runtime.profile_id:
+            raise ValueError("Checkpoint profile does not match the active profile.")
+        if float(payload["learning_rate"])!=self.q_agent.learning_rate or float(payload["discount_factor"])!=self.q_agent.discount_factor:
+            raise ValueError("Checkpoint learning parameters do not match the active profile.")
+        if float(payload["exploration_rate"])!=self.exploration_rate:
+            raise ValueError("Checkpoint exploration rate does not match the controller.")
+        self.q_agent.q_values.clear()
+        for row in payload.get("q_values",[]):
+            state=_decode(row["state"])
+            self.q_agent.q_values[state].update({str(a):float(v) for a,v in row["values"].items()})
+        self.q_agent.update_count=int(payload.get("update_count",0))
+        self.action_counts.clear()
+        for row in payload.get("action_counts",[]):
+            key=(_decode(row["state"]),str(row["action"]))
+            self.action_counts[key]=int(row["count"])
+        self.rng.setstate(_decode(payload["rng_state"]))

@@ -20,6 +20,10 @@
         {"path":"environment.water_generation.lakes.enabled","label":"Generate lakes","type":"boolean","description":"Allow lakes to appear; lakes are not guaranteed."},
         {"path":"environment.water_generation.ponds.enabled","label":"Generate ponds","type":"boolean","description":"Allow ponds to appear; ponds are not guaranteed."},
         {"path":"environment.water_generation.small_sources.enabled","label":"Generate small water sources","type":"boolean","description":"Allow rare small water sources."},
+        {"path":"environment.water_generation.lakes.frequency","label":"Lake frequency","type":"choice","options":["common","uncommon","rare"],"description":"Relative likelihood of lakes appearing; no frequency guarantees a lake."},
+        {"path":"environment.water_generation.ponds.frequency","label":"Pond frequency","type":"choice","options":["common","uncommon","rare"],"description":"Relative likelihood of ponds appearing; no frequency guarantees a pond."},
+        {"path":"environment.water_generation.rivers.frequency","label":"River frequency","type":"choice","options":["common","uncommon","rare"],"description":"Relative likelihood of rivers appearing; no frequency guarantees a river."},
+        {"path":"environment.water_generation.small_sources.frequency","label":"Small-source frequency","type":"choice","options":["common","uncommon","rare"],"description":"Relative likelihood of small sources appearing; no frequency guarantees one."},
         {"path":"environment.resources.terrain_suitability_strength","label":"Terrain suitability","type":"choice","options":["weak","moderate","strong"],"description":"How strongly terrain affects resource placement likelihood."}
       ]
     },

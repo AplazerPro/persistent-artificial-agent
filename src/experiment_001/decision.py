@@ -121,7 +121,8 @@ class AgentController:
             self.last_observation=event.observation
         next_state=self.state()
         next_actions=[] if event.terminal else self.available_actions()
-        updated=self.q_agent.update(state,chosen,float(terminal_reward),next_state,next_actions,terminal=event.terminal)
+        reward=float(terminal_reward_fn(event)) if event.terminal and terminal_reward_fn is not None else float(terminal_reward)
+        updated=self.q_agent.update(state,chosen,reward,next_state,next_actions,terminal=event.terminal)
         record=DecisionRecord(state,chosen,values,explored,event,updated)
         self.records.append(record)
         return record

@@ -25,7 +25,7 @@ class TestTerminalReward(unittest.TestCase):
 
 class TestEpisodeRunner(unittest.TestCase):
     def test_interrupted_episode_is_not_marked_death(self):
-        runner=ExperimentRunner(seed if False else "baseline_001",exploration_rate=0.0)
+        runner=ExperimentRunner("baseline_001",exploration_rate=0.0)
         result=runner.run_episode(23,max_actions=4)
         self.assertFalse(result.terminal)
         self.assertEqual(result.terminal_reason,"technical_interruption:max_actions")

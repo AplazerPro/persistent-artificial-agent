@@ -205,10 +205,17 @@ def generate_water(terrain: TerrainWorld, config: dict[str, Any], seed: int | No
                 break
             candidates.sort(key=lambda p: terrain.elevation[p[1]][p[0]] - terrain.moisture[p[1]][p[0]] * 0.25)
             pool_rng = random.Random(_subseed(actual_seed, f"{key}:{len(features)}"))
-            # Choose among the better geographical candidates, not always the single lowest tile.
-            center = pool_rng.choice(candidates[:max(1, min(12, len(candidates)))])
+            # Try several geographically suitable centers. Reject undersized pools
+            # instead of creating a one-tile "pond" when a center is isolated.
+            candidate_pool = candidates[:max(1, min(12, len(candidates)))]
+            pool_rng.shuffle(candidate_pool)
             target = pool_rng.randint(8, 16) if kind == "lake" else pool_rng.randint(3, 7)
-            add(kind, _grow_pool(terrain, pool_rng, occupied, center, target))
+            minimum_size = 8 if kind == "lake" else 3
+            for center in candidate_pool:
+                tiles = _grow_pool(terrain, pool_rng, occupied, center, target)
+                if len(tiles) >= minimum_size:
+                    add(kind, tiles)
+                    break
 
     river_settings = settings.get("rivers", {})
     if river_settings.get("enabled", False):

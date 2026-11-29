@@ -27,3 +27,4 @@ jobs:
           name: water-audit-001-reports
           path: reports/water-audit-001.*
           if-no-files-found: error
+        if: always()

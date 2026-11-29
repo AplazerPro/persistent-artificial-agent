@@ -111,7 +111,11 @@ Q-learning action values are not probabilities or human-like thoughts. Reports m
 
 Behavioural complexity, apparent preferences, or persistent strategies do not establish consciousness. The simulation is an abstraction, not a biological organism or a complete representation of the real world.
 
-## 12. Open decisions
+## 12. Control comparison condition
+
+A control condition is available in the experiment runner and GUI. It uses the same environment, observation-based action catalogue, state encoding, action-selection tie-breaking, exploration setting, reward calculation, and episode reset rules as the learning condition, but Q-learning updates are disabled. The control condition therefore has no learned Q-values and cannot load or save learning checkpoints. Its initially equal action values result in random tie-breaking among available actions. The learning condition updates and retains its Q-table between episodes. For a comparison, run both conditions separately with the same ordered seed list, profile, action limit, and exploration setting; use distinct run IDs and preserve both output folders. This is a no-learning baseline, not a claim that all other stochastic effects are eliminated. The control and learning runs should be replicated across a sufficiently large, predeclared seed set before drawing conclusions.
+
+## 13. Open decisions
 
 The following must be finalized before a meaningful baseline run:
 - State variables and discretisation.

@@ -86,7 +86,7 @@ class ExperimentApp(tk.Tk):
         notebook=ttk.Notebook(self); notebook.pack(fill="both",expand=True,padx=10,pady=8)
         preview=ttk.Frame(notebook); results=ttk.Frame(notebook); logs=ttk.Frame(notebook)
         notebook.add(preview,text="World preview"); notebook.add(results,text="Episode results"); notebook.add(logs,text="Run log")
-        preview_top=ttk.Frame(preview); preview_top.pack(fill="x",padding=5)
+        preview_top=ttk.Frame(preview); preview_top.pack(fill="x",padx=5,pady=5)
         ttk.Button(preview_top,text="Refresh preview",command=self._refresh_preview).pack(side="left")
         self.preview_info=ttk.Label(preview_top,text=""); self.preview_info.pack(side="left",padx=8)
         self.canvas=tk.Canvas(preview,background="#f0f0f0",width=650,height=600,highlightthickness=0)

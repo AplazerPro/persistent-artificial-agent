@@ -162,3 +162,28 @@ def save_profile(config: dict[str, Any], profile_id: str) -> Path:
 def duplicate_profile(source_id: str, new_id: str) -> Path:
     """Create a new editable profile from an existing profile."""
     return save_profile(load_configuration(source_id), new_id)
+
+
+def update_profile(config: dict[str, Any], profile_id: str) -> Path:
+    """Update an existing custom profile; the baseline is never writable."""
+    if profile_id == "baseline_001":
+        raise ConfigurationError("The baseline profile is protected and cannot be overwritten.")
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", profile_id):
+        raise ConfigurationError("Profile ID may contain only letters, numbers, '_' and '-'.")
+    errors = validate_configuration(config)
+    if errors:
+        raise ConfigurationError("Cannot update invalid configuration:\\n- " + "\\n- ".join(errors))
+
+    PROFILE_DIR.mkdir(parents=True, exist_ok=True)
+    destination = PROFILE_DIR / f"{profile_id}.json"
+    if not destination.is_file():
+        raise ConfigurationError(f"Custom profile does not exist: {profile_id}")
+    payload = copy.deepcopy(config)
+    payload["configuration_id"] = profile_id
+    payload["status"] = "custom"
+    temporary = destination.with_suffix(".json.tmp")
+    with temporary.open("w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=2, ensure_ascii=False)
+        handle.write("\\n")
+    temporary.replace(destination)
+    return destination

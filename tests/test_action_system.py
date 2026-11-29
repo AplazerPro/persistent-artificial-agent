@@ -76,7 +76,7 @@ class TestActionSystem001(unittest.TestCase):
 
     def test_reject_unsupported_and_terminal_action(self):
         with self.assertRaises(ActionSystemError):
-            self.executor.execute("HARVEST")
+            self.executor.execute("CRAFT")
         self.runtime.terminal = True
         with self.assertRaises(ActionSystemError):
             self.executor.execute("WAIT")

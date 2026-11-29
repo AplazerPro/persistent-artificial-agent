@@ -1,55 +1,208 @@
 {
   "experiment_id": "experiment_001",
   "configuration_id": "baseline_001",
-  "status": "design_draft",
+  "configuration_version": 3,
+  "status": "baseline",
+  "description": "Initial approved baseline configuration. Treat this profile as immutable during baseline runs; duplicate it for experimental changes.",
   "environment": {
     "width": 20,
     "height": 20,
-    "terrain_types": ["grass", "forest", "rock", "water", "open"],
-    "initial_resource_distribution": "to_be_defined",
-    "resource_depletion_rules": "to_be_defined",
-    "resource_regeneration_rules": "to_be_defined"
-  },
-  "time": {
     "ticks_per_day": 100,
     "maximum_days": 100,
     "maximum_ticks_per_episode": 10000,
-    "one_action_decision_per_tick": true
+    "terrain": {
+      "enabled": true,
+      "types": [
+        "grassland",
+        "forest",
+        "rocky",
+        "wetland",
+        "other"
+      ],
+      "noise_method": "seeded_correlated_fields",
+      "elevation_scale_min_tiles": 3,
+      "elevation_scale_max_tiles": 12,
+      "moisture_scale_min_tiles": 3,
+      "moisture_scale_max_tiles": 12,
+      "scale_selection": "random_per_world",
+      "classification": "probability_influenced_by_elevation_and_moisture",
+      "local_irregularity": true,
+      "terrain_quotas": false,
+      "predefined_regions": false,
+      "water_passable": false,
+      "other_terrain_passable": true
+    },
+    "water_generation": {
+      "enabled": true,
+      "use_elevation_influence": true,
+      "lakes": {
+        "enabled": true,
+        "frequency": "common"
+      },
+      "ponds": {
+        "enabled": true,
+        "frequency": "common"
+      },
+      "rivers": {
+        "enabled": true,
+        "frequency": "uncommon",
+        "narrow_connected_paths": true
+      },
+      "small_sources": {
+        "enabled": true,
+        "frequency": "rare"
+      },
+      "wetland_water": {
+        "enabled": true,
+        "tile_probability": 0.08
+      },
+      "guarantee_near_spawn": false,
+      "guarantee_per_world": false,
+      "advanced_hydrology": false
+    },
+    "resources": {
+      "terrain_suitability_strength": "moderate",
+      "allow_compatible_same_tile_placement": true,
+      "special_spawn_treatment": false,
+      "base_placement_event_probabilities": {
+        "berry_bush": 0.05,
+        "mushroom_patch": 0.04,
+        "fruit_tree": 0.02,
+        "wood_tree": 0.08,
+        "stone_deposit": 0.04,
+        "seed_plant": 0.03
+      },
+      "cluster_probabilities": {
+        "berry_bush": {
+          "individual": 0.55,
+          "small": 0.35,
+          "large": 0.1
+        },
+        "mushroom_patch": {
+          "individual": 0.65,
+          "small": 0.28,
+          "large": 0.07
+        },
+        "fruit_tree": {
+          "individual": 0.75,
+          "small": 0.21,
+          "large": 0.04
+        },
+        "wood_tree": {
+          "individual": 0.4,
+          "small": 0.4,
+          "large": 0.2
+        },
+        "stone_deposit": {
+          "individual": 0.6,
+          "small": 0.3,
+          "large": 0.1
+        },
+        "seed_plant": {
+          "individual": 0.7,
+          "small": 0.25,
+          "large": 0.05
+        }
+      },
+      "clusters": {
+        "small_min_platforms": 2,
+        "small_max_platforms": 3,
+        "small_max_radius_tiles": 2,
+        "large_min_platforms": 4,
+        "large_max_platforms": 6,
+        "large_max_radius_tiles": 4,
+        "distance_metric": "chebyshev",
+        "irregular_spacing": true,
+        "partial_placement_allowed": true,
+        "compensate_failed_placements": false
+      }
+    },
+    "spawn": {
+      "selection": "random_valid_tile",
+      "optimize_for_resources": false,
+      "guarantee_food_nearby": false,
+      "guarantee_water_nearby": false
+    }
   },
-  "agent": {
+  "survival": {
     "starting_energy": 100,
     "maximum_energy": 100,
     "starting_hunger": 0,
     "maximum_hunger": 100,
-    "starting_inventory": {},
-    "initial_actions": ["LOOK", "MOVE", "PICK_UP", "DROP", "USE", "WAIT"]
+    "hunger_increase_per_tick": 0.05,
+    "hunger_death_grace_ticks": 10,
+    "energy_death_grace_ticks": 5,
+    "rest_energy_gain_per_tick": 0.5,
+    "internal_precision_decimal_places": 2
+  },
+  "agent": {
+    "starting_inventory_slots": 5,
+    "perception_radius_chebyshev": 2,
+    "diagonal_corner_cutting_allowed": false,
+    "actions": [
+      "LOOK",
+      "MOVE",
+      "PICK_UP",
+      "DROP",
+      "USE",
+      "WAIT",
+      "REST",
+      "HARVEST"
+    ],
+    "movement_energy_cost_straight": 0.5,
+    "movement_energy_cost_diagonal": 1,
+    "pickup_energy_cost": 0.5,
+    "drop_energy_cost": 0.1,
+    "harvest_energy_cost": 1,
+    "eat_energy_cost": 1.5,
+    "collect_water_energy_cost": 0.1,
+    "drink_energy_gain": 0.2,
+    "look_free_consecutive_actions": 4,
+    "look_energy_cost_each_fifth_consecutive": 1
   },
   "learning": {
     "algorithm": "tabular_q_learning",
     "model_free": true,
-    "learning_rate": "to_be_defined",
-    "discount_factor": "to_be_defined",
-    "state_schema": "to_be_defined",
-    "action_selection_policy": "to_be_defined",
-    "exploration_parameters": "to_be_defined"
+    "learning_rate": 0.1,
+    "discount_factor": 1,
+    "unseen_q_value": 0,
+    "tie_breaking": "random",
+    "q_table_persists_between_episodes": true,
+    "exploration_counts_persist_between_episodes": true,
+    "count_based_exploration_bonus": false
   },
   "reward": {
-    "scheme": "survival_duration_terminal_reward",
+    "scheme": "terminal_only",
     "per_action_reward": false,
-    "terminal_formula": "to_be_defined",
-    "survival_weight": "to_be_defined",
-    "final_energy_weight": "to_be_defined",
-    "final_hunger_weight": "to_be_defined"
+    "death_base": -100,
+    "death_survival_weight": 90,
+    "death_quality_weight": 5,
+    "success_base": 80,
+    "success_quality_weight": 20
   },
   "episode": {
-    "preserve_q_table_between_episodes": true,
-    "reset_agent_body_between_episodes": true,
-    "reset_environment_between_episodes": true,
-    "random_seed": "record_per_run"
+    "paired_trials_share_world_and_spawn": true,
+    "save_interval_ticks": 10,
+    "technical_interruption_is_not_death": true,
+    "world_snapshot_before_agent_start": true
+  },
+  "world_generation_validation": {
+    "initial_audit_world_count": 100,
+    "retry_technical_failure_once_same_seed": true,
+    "retain_structurally_valid_unusual_worlds": true,
+    "record_diagnostics": true
   },
   "reporting": {
-    "episode_report": ["txt", "json", "csv"],
-    "master_report": ["txt", "json", "csv"],
+    "episode_formats": [
+      "txt",
+      "json",
+      "csv"
+    ],
+    "master_report_formats": [
+      "txt",
+      "json",
+      "csv"
+    ],
     "preserve_raw_event_log": true
   }
 }

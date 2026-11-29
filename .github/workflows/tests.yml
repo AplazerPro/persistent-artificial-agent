@@ -1,0 +1,40 @@
+name: Python tests and world audit
+
+on:
+  push:
+    branches: ["main", "feature/**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run unit tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -v
+      - name: Run 100-seed water-generation audit
+        run: python audit_water_generation.py --count 100 --output-dir reports
+      - name: Run 100-seed original resource audit
+        run: python audit_resource_generation.py --count 100 --start-seed 1 --profile baseline_001 --output-dir reports/density_original
+      - name: Run 100-seed half-density resource calibration audit
+        run: python audit_resource_generation.py --count 100 --start-seed 1 --profile resource_density_half_001 --output-dir reports/density_half
+      - name: Run 100-seed spawn audit
+        run: python audit_spawn_generation.py --count 100 --start-seed 1 --profile resource_density_half_001 --output reports/spawn-audit-001.json
+      - name: Upload audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: generation-audit-reports-001
+          path: |
+            reports/water-audit-002.*
+            reports/density_half/resource-audit-001.*
+            reports/density_original/resource-audit-001.*
+            reports/spawn-audit-001.json
+          if-no-files-found: error

@@ -206,8 +206,8 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
         "river_elevation": {
             "step_counts": dict(river_steps),
             "uphill_step_share": (
-                river_steps["uphill"] / sum(river_steps.values())
-                if sum(river_steps.values()) else 0
+                river_steps["uphill"] / (river_steps["downhill"] + river_steps["near_level"] + river_steps["uphill"])
+                if (river_steps["downhill"] + river_steps["near_level"] + river_steps["uphill"]) else 0
             ),
             "maximum_uphill_step": max(river_uphill_increases) if river_uphill_increases else 0,
             "mean_start_to_end_elevation_drop": mean(river_net_drops) if river_net_drops else None,

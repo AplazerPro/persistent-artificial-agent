@@ -40,6 +40,7 @@ class ExperimentApp(tk.Tk):
         ttk.Label(top,text="Run episodes, inspect generated worlds, and export experiment reports.").pack(anchor="w")
         controls=ttk.LabelFrame(self,text="Run controls",padding=8); controls.pack(fill="x",padx=10,pady=4)
         self.profile=tk.StringVar(value="baseline_001")
+        self.condition=tk.StringVar(value="learning")
         self.seed=tk.StringVar(value="1"); self.episodes=tk.StringVar(value="10")
         self.max_actions=tk.StringVar(value="10000"); self.epsilon=tk.StringVar(value="0.10")
         self.run_id=tk.StringVar(value="experiment_001_run")
@@ -59,20 +60,22 @@ class ExperimentApp(tk.Tk):
             w.grid(row=i//3,column=(i%3)*2+1,sticky="ew",padx=5,pady=3)
             if label=="Profile": w.bind("<<ComboboxSelected>>",lambda _e:self._refresh_preview())
         for c in range(6): controls.columnconfigure(c,weight=1)
-        pathrow=ttk.Frame(controls); pathrow.grid(row=2,column=0,columnspan=6,sticky="ew",pady=3)
+        ttk.Label(controls,text="Condition").grid(row=2,column=0,sticky="w",padx=5,pady=3)
+        ttk.Combobox(controls,textvariable=self.condition,values=("learning","control"),state="readonly").grid(row=2,column=1,sticky="ew",padx=5,pady=3)
+        pathrow=ttk.Frame(controls); pathrow.grid(row=3,column=0,columnspan=6,sticky="ew",pady=3)
         ttk.Label(pathrow,text="Reports folder").pack(side="left")
         ttk.Entry(pathrow,textvariable=self.output).pack(side="left",fill="x",expand=True,padx=5)
         ttk.Button(pathrow,text="Browse",command=self._browse_output).pack(side="left")
-        checkpointrow=ttk.Frame(controls); checkpointrow.grid(row=3,column=0,columnspan=6,sticky="ew",pady=3)
+        checkpointrow=ttk.Frame(controls); checkpointrow.grid(row=4,column=0,columnspan=6,sticky="ew",pady=3)
         ttk.Label(checkpointrow,text="Auto checkpoint").pack(side="left")
         ttk.Entry(checkpointrow,textvariable=self.checkpoint).pack(side="left",fill="x",expand=True,padx=5)
         ttk.Button(checkpointrow,text="Browse",command=self._browse_checkpoint).pack(side="left")
-        loadrow=ttk.Frame(controls); loadrow.grid(row=4,column=0,columnspan=6,sticky="ew",pady=3)
+        loadrow=ttk.Frame(controls); loadrow.grid(row=5,column=0,columnspan=6,sticky="ew",pady=3)
         ttk.Label(loadrow,text="Load checkpoint (optional)").pack(side="left")
         ttk.Entry(loadrow,textvariable=self.load_checkpoint).pack(side="left",fill="x",expand=True,padx=5)
         ttk.Button(loadrow,text="Select",command=self._choose_checkpoint).pack(side="left")
-        ttk.Checkbutton(controls,text="Keep detailed action traces (memory-heavy)",variable=self.trace).grid(row=5,column=0,columnspan=3,sticky="w",padx=5)
-        buttons=ttk.Frame(controls); buttons.grid(row=5,column=3,columnspan=3,sticky="e")
+        ttk.Checkbutton(controls,text="Keep detailed action traces (memory-heavy)",variable=self.trace).grid(row=6,column=0,columnspan=3,sticky="w",padx=5)
+        buttons=ttk.Frame(controls); buttons.grid(row=6,column=3,columnspan=3,sticky="e")
         self.start_btn=ttk.Button(buttons,text="Start experiment",command=self._start); self.start_btn.pack(side="left",padx=4)
         self.stop_btn=ttk.Button(buttons,text="Stop after current episode",command=self._stop,state="disabled"); self.stop_btn.pack(side="left",padx=4)
         self.settings_btn=ttk.Button(buttons,text="Settings editor",command=self._open_settings); self.settings_btn.pack(side="left",padx=4)
@@ -139,7 +142,9 @@ class ExperimentApp(tk.Tk):
             seed=int(self.seed.get()); count=int(self.episodes.get()); max_actions=int(self.max_actions.get())
             epsilon=float(self.epsilon.get())
             if count<1 or max_actions<0 or not 0<=epsilon<=1: raise ValueError("Episodes must be positive; max actions nonnegative; epsilon in [0,1].")
-            profile=self.profile.get(); loadpath=self.load_checkpoint.get().strip()
+            profile=self.profile.get(); condition=self.condition.get(); loadpath=self.load_checkpoint.get().strip()
+            if condition=="control" and loadpath:
+                raise ValueError("The control condition cannot load a learning checkpoint. Clear the Load checkpoint field.")
             checkpoint=self.checkpoint.get().strip()
             output=self.output.get().strip(); runid=self.run_id.get().strip() or "run"
         except Exception as exc:
@@ -148,12 +153,12 @@ class ExperimentApp(tk.Tk):
         self.progress.configure(maximum=count,value=0)
         self.stop_event.clear(); self.start_btn.configure(state="disabled"); self.stop_btn.configure(state="normal")
         self.status.set("Starting…")
-        self.worker=threading.Thread(target=self._worker,args=(profile,seed,count,max_actions,epsilon,checkpoint,loadpath,output,runid,self.trace.get()),daemon=True)
+        self.worker=threading.Thread(target=self._worker,args=(profile,seed,count,max_actions,epsilon,checkpoint,loadpath,output,runid,self.trace.get(),condition),daemon=True)
         self.worker.start()
-    def _worker(self,profile,seed,count,max_actions,epsilon,checkpoint,loadpath,output,runid,keep_trace):
+    def _worker(self,profile,seed,count,max_actions,epsilon,checkpoint,loadpath,output,runid,keep_trace,condition):
         try:
             cp=Path(checkpoint) if checkpoint else None
-            runner=ExperimentRunner(profile,exploration_rate=epsilon,checkpoint_path=cp)
+            runner=ExperimentRunner(profile,exploration_rate=epsilon,checkpoint_path=cp,learning_enabled=(condition=="learning"))
             if loadpath:runner.load_checkpoint(loadpath)
             results=[]
             for i in range(count):

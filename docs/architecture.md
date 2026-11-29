@@ -12,6 +12,11 @@ Owns episode lifecycle, tick order, run identifiers, reset behaviour, checkpoint
 ### 2. Environment
 Owns the grid, terrain, resources, object state, world rules, resource regeneration/depletion, and action execution. It does not decide what the agent should do.
 
+#### Terrain generation
+Terrain generation is implemented as a separate deterministic subsystem in `src/experiment_001/terrain.py`. It produces terrain, elevation, and moisture layers from the selected profile and an integer seed. Elevation and moisture use independent seeded correlated fields and independently selected scales. Classification has no fixed terrain quotas. See `docs/terrain-generator.md`.
+
+Water features, resource placement, spawn selection, and accessibility checks are separate future subsystems; they must not be silently folded into terrain classification.
+
 ### 3. Agent body and perception
 Tracks position, energy, hunger, inventory, carrying capacity, and observations available at the current location. Perception must not silently reveal the entire world if visibility is meant to be limited.
 
@@ -39,7 +44,7 @@ Stores structured episode summaries, Q-table checkpoints, and append-only event 
 Generates an episode report and a master experiment report. It distinguishes agent performance problems from simulation defects, technical failures, and measurement problems.
 
 ### 11. Visualization
-Optional lightweight 2D display and plots. The simulation must be able to run without visualization to conserve resources.
+Optional lightweight 2D display and plots. The simulation must be able to run without visualization to conserve resources. The current terrain preview is text-based and is launched with `python run_world_preview.py --seed 1`.
 
 ## Tick order
 

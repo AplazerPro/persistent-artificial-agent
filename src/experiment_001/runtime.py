@@ -38,6 +38,7 @@ class WorldRuntime:
     terminal_reason: str | None = None
     resource_stock: dict[str, int] = field(default_factory=dict)
     water_stock: dict[str, int | None] = field(default_factory=dict)
+    resource_regrowth_day: dict[str, int] = field(default_factory=dict)
     dropped_items: list[dict[str, Any]] = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -45,6 +46,8 @@ class WorldRuntime:
             self.resource_stock = {p.platform_id: int(p.initial_stock) for p in self.resources.platforms}
         if not self.water_stock:
             self.water_stock = {f.feature_id: f.capacity_units for f in self.water.features}
+        if not self.resource_regrowth_day:
+            self.resource_regrowth_day = {p.platform_id: self.day for p in self.resources.platforms}
     @property
     def ticks_per_day(self) -> int:
         return int(self.config["environment"]["ticks_per_day"])
@@ -94,6 +97,31 @@ class WorldRuntime:
         if self.tick >= self.maximum_ticks:
             self.terminal = True
             self.terminal_reason = "time_limit"
+    def regrow_resources(self) -> list[dict[str, Any]]:
+        """Apply elapsed recovery cycles to renewable resource stock."""
+        changes: list[dict[str, Any]] = []
+        for platform in self.resources.platforms:
+            if not platform.renewable or platform.recovery_days <= 0:
+                continue
+            last_day = self.resource_regrowth_day.get(platform.platform_id, self.day)
+            elapsed = self.day - last_day
+            cycles = elapsed // platform.recovery_days
+            if cycles <= 0:
+                continue
+            stock = self.resource_stock.get(platform.platform_id, 0)
+            before = stock
+            if stock < platform.max_stock:
+                stock = min(platform.max_stock, stock + cycles * platform.yield_per_cycle)
+                self.resource_stock[platform.platform_id] = stock
+            if stock >= platform.max_stock:
+                self.resource_regrowth_day[platform.platform_id] = self.day
+            else:
+                self.resource_regrowth_day[platform.platform_id] = last_day + cycles * platform.recovery_days
+            if stock != before:
+                changes.append({"platform_id": platform.platform_id, "kind": platform.kind,
+                    "stock_before": before, "stock_after": stock, "cycles": cycles})
+        return changes
+
     def to_summary(self) -> dict[str, Any]:
         return {
             "seed": self.seed, "profile_id": self.profile_id, "width": self.width, "height": self.height,

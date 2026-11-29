@@ -25,6 +25,8 @@ jobs:
         run: python audit_resource_generation.py --count 100 --start-seed 1 --profile baseline_001 --output-dir reports/density_original
       - name: Run 100-seed half-density resource calibration audit
         run: python audit_resource_generation.py --count 100 --start-seed 1 --profile resource_density_half_001 --output-dir reports/density_half
+      - name: Run 100-seed spawn audit
+        run: python audit_spawn_generation.py --count 100 --start-seed 1 --profile resource_density_half_001 --output reports/spawn-audit-001.json
       - name: Upload audit reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -34,4 +36,5 @@ jobs:
             reports/water-audit-002.*
             reports/density_half/resource-audit-001.*
             reports/density_original/resource-audit-001.*
+            reports/spawn-audit-001.json
           if-no-files-found: error

@@ -36,7 +36,19 @@ The repository is being built in stages. A design decision is not considered imp
 
 ## Run
 
-Implementation instructions will be added when the first runnable prototype is in place.
+### Open the settings editor
+
+Requires Python 3.10 or newer. Tkinter is included with most standard Windows Python installations.
+
+From the repository root, run:
+
+```bash
+python run_settings.py
+```
+
+The editor loads setting definitions from `configs/settings_schema.json`. The protected baseline is read-only; use **Duplicate** or **Save as…** to create a custom profile. Custom profiles are stored in `configs/profiles/`.
+
+The first editor release exposes the initial set of high-priority settings. Additional settings will be added to the schema as the simulation systems are implemented.
 
 ## Experimental integrity
 

@@ -131,7 +131,7 @@ class TestResourceGeneration(unittest.TestCase):
         with self.assertRaises(ResourceGenerationError):
             generate_resources(generate_terrain(config, 912), config)
 
-    def test_empty_config_defaults_are_used(self):
+    def test_resource_seed_override_is_independent_and_deterministic(self):\n        terrain = generate_terrain(self.config, 1001)\n        first = generate_resources(terrain, self.config, seed=2001)\n        second = generate_resources(terrain, self.config, seed=2001)\n        other = generate_resources(terrain, self.config, seed=2002)\n        self.assertEqual(first.to_dict(), second.to_dict())\n        self.assertNotEqual(first.to_dict(), other.to_dict())\n\n    def test_resource_layer_is_independent_of_water_settings(self):\n        terrain = generate_terrain(self.config, 1002)\n        first = generate_resources(terrain, self.config)\n        altered = load_configuration("baseline_001")\n        altered["environment"]["water_generation"]["enabled"] = False\n        second = generate_resources(terrain, altered)\n        self.assertEqual(first.to_dict(), second.to_dict())\n\n    def test_empty_config_defaults_are_used(self):
         config = load_configuration("baseline_001")
         config["environment"]["resources"].pop("base_placement_event_probabilities")
         config["environment"]["resources"].pop("cluster_probabilities")

@@ -17,7 +17,7 @@ from statistics import mean
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 from experiment_001.configuration import load_configuration  # noqa: E402
-from experiment_001.terrain import TERRAIN_TYPES, generate_terrain  # noqa: E402
+from experiment_001.terrain import generate_terrain  # noqa: E402
 from experiment_001.water import CAPACITIES, generate_water  # noqa: E402
 
 
@@ -48,6 +48,7 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
     terrain_overlap_by_feature: dict[str, Counter] = defaultdict(Counter)
     river_steps = Counter()
     river_net_drops: list[float] = []
+    river_uphill_increases: list[float] = []
     world_rows = []
     violations = []
     worlds_without_water = 0
@@ -55,8 +56,11 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
     worlds_without_lake = 0
     worlds_without_pond = 0
     worlds_without_small_source = 0
+    worlds_without_wetland_water = 0
     total_water_tiles = 0
     total_wetland_tiles = 0
+    total_wetland_tiles_with_water = 0
+    total_wetland_water_feature_tiles = 0
 
     for seed in range(start_seed, start_seed + count):
         terrain = generate_terrain(config, seed)
@@ -65,7 +69,8 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
         terrain_counts = terrain.terrain_counts()
         for terrain_type, amount in terrain_counts.items():
             terrain_tile_totals[terrain_type] += amount
-        total_wetland_tiles += terrain_counts.get("wetland", 0)
+        wetland_tiles_this_world = terrain_counts.get("wetland", 0)
+        total_wetland_tiles += wetland_tiles_this_world
 
         if not water.features:
             worlds_without_water += 1
@@ -77,10 +82,13 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
         worlds_without_lake += counts["lake"] == 0
         worlds_without_pond += counts["pond"] == 0
         worlds_without_small_source += counts["small_source"] == 0
+        worlds_without_wetland_water += counts["wetland_water"] == 0
 
         occupied = set()
         expected_lookup = [[None for _ in range(terrain.width)] for _ in range(terrain.height)]
         water_tiles_this_world = 0
+        wetland_accessible_tiles = set()
+        wetland_water_feature_tiles = 0
         river_lengths = []
         for feature in water.features:
             feature_sizes[feature.kind].append(len(feature.tiles))
@@ -92,8 +100,8 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
                 violations.append({"seed": seed, "issue": "lake_size_out_of_range", "feature_id": feature.feature_id, "size": len(feature.tiles)})
             if feature.kind == "pond" and not 3 <= len(feature.tiles) <= 7:
                 violations.append({"seed": seed, "issue": "pond_size_out_of_range", "feature_id": feature.feature_id, "size": len(feature.tiles)})
-            if feature.kind == "small_source" and len(feature.tiles) != 1:
-                violations.append({"seed": seed, "issue": "small_source_not_single_tile", "feature_id": feature.feature_id})
+            if feature.kind in ("small_source", "wetland_water") and len(feature.tiles) != 1:
+                violations.append({"seed": seed, "issue": "single_tile_source_has_wrong_size", "feature_id": feature.feature_id, "kind": feature.kind, "size": len(feature.tiles)})
 
             for x, y in feature.tiles:
                 if not (0 <= x < terrain.width and 0 <= y < terrain.height):
@@ -103,8 +111,15 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
                     violations.append({"seed": seed, "issue": "overlap", "feature_id": feature.feature_id, "tile": [x, y]})
                 occupied.add((x, y))
                 expected_lookup[y][x] = feature.feature_id
-                terrain_overlap_by_feature[feature.kind][terrain.terrain[y][x]] += 1
+                terrain_type = terrain.terrain[y][x]
+                terrain_overlap_by_feature[feature.kind][terrain_type] += 1
                 water_tiles_this_world += 1
+                if terrain_type == "wetland":
+                    wetland_accessible_tiles.add((x, y))
+                if feature.kind == "wetland_water":
+                    wetland_water_feature_tiles += 1
+                    if terrain_type != "wetland":
+                        violations.append({"seed": seed, "issue": "wetland_water_outside_wetland", "feature_id": feature.feature_id, "tile": [x, y]})
 
             if feature.kind == "river":
                 river_lengths.append(len(feature.tiles))
@@ -116,6 +131,7 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
                         river_steps["downhill"] += 1
                     elif difference > 0.02:
                         river_steps["uphill"] += 1
+                        river_uphill_increases.append(difference)
                         if difference > 0.12:
                             river_steps["uphill_over_0_12"] += 1
                     else:
@@ -124,11 +140,15 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
         if expected_lookup != water.tile_features:
             violations.append({"seed": seed, "issue": "tile_lookup_mismatch"})
         total_water_tiles += water_tiles_this_world
+        total_wetland_tiles_with_water += len(wetland_accessible_tiles)
+        total_wetland_water_feature_tiles += wetland_water_feature_tiles
         world_rows.append({
             "seed": seed,
             "terrain_counts": terrain_counts,
             "water_feature_counts": counts,
             "water_feature_tiles": water_tiles_this_world,
+            "wetland_tiles_with_accessible_water": len(wetland_accessible_tiles),
+            "wetland_water_feature_tiles": wetland_water_feature_tiles,
             "river_lengths": river_lengths,
         })
 
@@ -153,7 +173,7 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
             "end_seed": start_seed + count - 1,
             "map_width": config["environment"]["width"],
             "map_height": config["environment"]["height"],
-            "generator": "terrain-generator-001 + water-generator-001",
+            "generator": "terrain-generator-001 + water-generator-002",
         },
         "world_summary": {
             "worlds_without_any_water": worlds_without_water,
@@ -162,9 +182,21 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
             "worlds_without_lake": worlds_without_lake,
             "worlds_without_pond": worlds_without_pond,
             "worlds_without_small_source": worlds_without_small_source,
+            "worlds_without_wetland_water": worlds_without_wetland_water,
             "mean_water_tiles_per_world": total_water_tiles / count,
             "mean_water_tile_share": total_water_tiles / (count * area),
             "mean_wetland_tiles_per_world": total_wetland_tiles / count,
+            "total_wetland_tiles": total_wetland_tiles,
+            "total_wetland_tiles_with_accessible_water": total_wetland_tiles_with_water,
+            "wetland_tiles_with_accessible_water_share": (
+                total_wetland_tiles_with_water / total_wetland_tiles
+                if total_wetland_tiles else 0
+            ),
+            "total_wetland_water_feature_tiles": total_wetland_water_feature_tiles,
+            "wetland_water_feature_tile_share": (
+                total_wetland_water_feature_tiles / total_wetland_tiles
+                if total_wetland_tiles else 0
+            ),
             "terrain_tile_totals": dict(terrain_tile_totals),
         },
         "feature_summary": feature_summary,
@@ -173,6 +205,11 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
         },
         "river_elevation": {
             "step_counts": dict(river_steps),
+            "uphill_step_share": (
+                river_steps["uphill"] / sum(river_steps.values())
+                if sum(river_steps.values()) else 0
+            ),
+            "maximum_uphill_step": max(river_uphill_increases) if river_uphill_increases else 0,
             "mean_start_to_end_elevation_drop": mean(river_net_drops) if river_net_drops else None,
             "river_count_with_measurements": len(river_net_drops),
         },
@@ -184,14 +221,15 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
 
 def write_reports(report: dict, output_dir: Path) -> tuple[Path, Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
-    json_path = output_dir / "water-audit-001.json"
-    csv_path = output_dir / "water-audit-001.csv"
+    json_path = output_dir / "water-audit-002.json"
+    csv_path = output_dir / "water-audit-002.csv"
     json_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     with csv_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow([
-            "seed", "lakes", "ponds", "rivers", "small_sources",
-            "water_feature_tiles", "river_lengths",
+            "seed", "lakes", "ponds", "rivers", "small_sources", "wetland_water_features",
+            "water_feature_tiles", "wetland_tiles_with_accessible_water",
+            "wetland_water_feature_tiles", "river_lengths",
             "grassland_tiles", "forest_tiles", "rocky_tiles", "wetland_tiles", "other_tiles",
         ])
         for world in report["worlds"]:
@@ -199,7 +237,8 @@ def write_reports(report: dict, output_dir: Path) -> tuple[Path, Path]:
             terrain = world["terrain_counts"]
             writer.writerow([
                 world["seed"], counts["lake"], counts["pond"], counts["river"],
-                counts["small_source"], world["water_feature_tiles"],
+                counts["small_source"], counts["wetland_water"], world["water_feature_tiles"],
+                world["wetland_tiles_with_accessible_water"], world["wetland_water_feature_tiles"],
                 ";".join(map(str, world["river_lengths"])),
                 terrain.get("grassland", 0), terrain.get("forest", 0),
                 terrain.get("rocky", 0), terrain.get("wetland", 0), terrain.get("other", 0),
@@ -225,9 +264,16 @@ def main() -> int:
             f"  {kind}: appeared in {values['worlds_with_feature']}/{args.count} worlds; "
             f"{values['total_features']} total; mean size {values['mean_size_tiles']:.2f} tiles"
         )
-    print(f"Worlds without water: {report['world_summary']['worlds_without_any_water']}/{args.count}")
+    summary = report["world_summary"]
+    print(f"Worlds without water: {summary['worlds_without_any_water']}/{args.count}")
+    print(
+        "Wetland tiles with accessible water: "
+        f"{summary['total_wetland_tiles_with_accessible_water']}/"
+        f"{summary['total_wetland_tiles']} "
+        f"({summary['wetland_tiles_with_accessible_water_share']:.1%})"
+    )
     print(f"River elevation steps: {report['river_elevation']['step_counts']}")
-    print("Mean river start-to-end elevation drop:", report["river_elevation"]["mean_start_to_end_elevation_drop"])
+    print(f"Maximum uphill river step: {report['river_elevation']['maximum_uphill_step']:.4f}")
     print(f"Structural violations: {report['structural_violation_count']}")
     for violation in report["structural_violations"][:25]:
         print("  VIOLATION:", json.dumps(violation, sort_keys=True))

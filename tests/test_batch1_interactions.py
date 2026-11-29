@@ -2,7 +2,7 @@
 import unittest
 from experiment_001.runtime import create_world_runtime
 from experiment_001.actions import ActionExecutor
-from experiment_001.inventory import add_item, remove_item, count_items
+from experiment_001.inventory import add_item, remove_item, count_items\nfrom experiment_001.water import WaterFeature
 
 class InventoryTests(unittest.TestCase):
     def test_stack_and_slot_limit(self):
@@ -53,6 +53,22 @@ class InteractionTests(unittest.TestCase):
         pick=self.ex.execute("PICK_UP",item="stone",quantity=2)
         self.assertTrue(pick.success)
         self.assertEqual(count_items(self.rt.agent.inventory,"stone"),3)
+    def test_collect_and_use_water(self):
+        x,y=self.rt.agent.x,self.rt.agent.y
+        tx,ty=(x+1,y) if x+1<self.rt.width else (x-1,y)
+        feature=WaterFeature("test_source","small_source",[(tx,ty)],5)
+        self.rt.water.features.append(feature)
+        self.rt.water.tile_features[ty][tx]="test_source"
+        self.rt.water_stock["test_source"]=5
+        collected=self.ex.execute("COLLECT_WATER",x=tx,y=ty)
+        self.assertTrue(collected.success,collected.failure_reason)
+        self.assertEqual(self.rt.water_stock["test_source"],4)
+        self.assertEqual(count_items(self.rt.agent.inventory,"water"),1)
+        self.rt.agent.energy=50
+        used=self.ex.execute("USE",item="water")
+        self.assertTrue(used.success)
+        self.assertAlmostEqual(self.rt.agent.energy,50.1)
+        self.assertEqual(count_items(self.rt.agent.inventory,"water"),0)
     def test_food_use_effect(self):
         add_item(self.rt.agent.inventory,self.rt.agent.inventory_capacity,"berries",1)
         self.rt.agent.energy=50

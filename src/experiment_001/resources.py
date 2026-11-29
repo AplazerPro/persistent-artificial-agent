@@ -147,6 +147,21 @@ def _suitability(kind: str, terrain_type: str, strength: str) -> float:
     return max(0.0, 1.0 + blend * (modifier - 1.0))
 
 
+def _weighted_pick(rng: random.Random, candidates: list[tuple[int, int]], weights: list[float]) -> tuple[int, int]:
+    total = sum(weights)
+    if not candidates:
+        raise ResourceGenerationError("Cannot select from an empty cluster candidate list.")
+    if total <= 0:
+        return rng.choice(candidates)
+    threshold = rng.random() * total
+    running = 0.0
+    for candidate, weight in zip(candidates, weights):
+        running += weight
+        if running >= threshold:
+            return candidate
+    return candidates[-1]
+
+
 def generate_resources(terrain: TerrainWorld, config: dict[str, Any], seed: int | None = None) -> ResourceWorld:
     """Create resource platforms using separate deterministic RNG streams per type."""
     if not isinstance(terrain, TerrainWorld):
@@ -219,19 +234,18 @@ def generate_resources(terrain: TerrainWorld, config: dict[str, Any], seed: int 
                 point for point in _neighbors(center, width, height, radius)
                 if point not in occupied_by_kind[kind]
             ]
-            # Pick nearby, irregular positions without a square/line template.
-            rng.shuffle(candidates)
-            candidates.sort(key=lambda p: (
-                max(abs(p[0] - center[0]), abs(p[1] - center[1])),
-                -_suitability(kind, terrain.terrain[p[1]][p[0]], strength),
-                rng.random(),
-            ))
+            # Weighted sampling without replacement balances terrain preference
+            # with distance, allowing irregular gaps rather than dense shapes.
             chosen = [center]
-            for point in candidates:
-                if len(chosen) >= target:
-                    break
-                if point not in chosen:
-                    chosen.append(point)
+            while len(chosen) < target and candidates:
+                weights = []
+                for x, y in candidates:
+                    distance = max(abs(x - center[0]), abs(y - center[1]))
+                    distance_weight = {1: 1.0, 2: 0.75, 3: 0.50, 4: 0.30}.get(distance, 0.15)
+                    weights.append(_suitability(kind, terrain.terrain[y][x], strength) * distance_weight)
+                point = _weighted_pick(rng, candidates, weights)
+                chosen.append(point)
+                candidates.remove(point)
 
             for x, y in chosen:
                 platform_counter[kind] += 1

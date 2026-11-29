@@ -18,6 +18,10 @@ class TestTerrainGeneration(unittest.TestCase):
         self.assertTrue(all(0.0 <= value <= 1.0 for row in world.elevation for value in row))
         self.assertTrue(all(0.0 <= value <= 1.0 for row in world.moisture for value in row))
 
+    def test_low_elevation_high_moisture_is_wetland_not_water(self):
+        from experiment_001.terrain import _classify
+        self.assertEqual(_classify(0.10, 0.90), "wetland")
+
     def test_same_seed_reproduces_entire_terrain(self):
         first = generate_terrain(self.config, seed=2026)
         second = generate_terrain(self.config, seed=2026)

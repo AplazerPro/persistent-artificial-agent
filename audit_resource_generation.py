@@ -118,6 +118,8 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
     return {
         "audit": {
             "generator": "terrain-generator-001 + water-generator-002 + resource-generator-001",
+            "configuration_id": config.get("configuration_id", "unknown"),
+            "configuration_version": config.get("configuration_version", "unknown"),
             "seed_count": count,
             "start_seed": start_seed,
             "end_seed": start_seed + count - 1,

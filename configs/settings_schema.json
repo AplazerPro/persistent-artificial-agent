@@ -1,0 +1,608 @@
+{
+  "schema_version": 1,
+  "title": "Experiment 001 Settings",
+  "description": "Human-readable setting definitions used by the configuration editor. Values are stored in the selected profile JSON.",
+  "categories": [
+    {
+      "id": "world",
+      "title": "World",
+      "description": "Map size, terrain generation, water and resources.",
+      "settings": [
+        {
+          "path": "environment.width",
+          "label": "Map width",
+          "type": "integer",
+          "min": 5,
+          "max": 100,
+          "unit": "tiles",
+          "description": "Number of columns in the world grid."
+        },
+        {
+          "path": "environment.height",
+          "label": "Map height",
+          "type": "integer",
+          "min": 5,
+          "max": 100,
+          "unit": "tiles",
+          "description": "Number of rows in the world grid."
+        },
+        {
+          "path": "environment.terrain.enabled",
+          "label": "Terrain generation",
+          "type": "boolean",
+          "description": "Enable terrain generation. Disabling this requires a future fallback-terrain rule."
+        },
+        {
+          "path": "environment.terrain.elevation_scale_min_tiles",
+          "label": "Minimum elevation scale",
+          "type": "integer",
+          "min": 1,
+          "max": 20,
+          "unit": "tiles",
+          "description": "Smallest allowed elevation pattern scale."
+        },
+        {
+          "path": "environment.terrain.elevation_scale_max_tiles",
+          "label": "Maximum elevation scale",
+          "type": "integer",
+          "min": 1,
+          "max": 20,
+          "unit": "tiles",
+          "description": "Largest allowed elevation pattern scale."
+        },
+        {
+          "path": "environment.terrain.moisture_scale_min_tiles",
+          "label": "Minimum moisture scale",
+          "type": "integer",
+          "min": 1,
+          "max": 20,
+          "unit": "tiles",
+          "description": "Smallest allowed moisture pattern scale."
+        },
+        {
+          "path": "environment.terrain.moisture_scale_max_tiles",
+          "label": "Maximum moisture scale",
+          "type": "integer",
+          "min": 1,
+          "max": 20,
+          "unit": "tiles",
+          "description": "Largest allowed moisture pattern scale."
+        },
+        {
+          "path": "environment.water_generation.enabled",
+          "label": "Water generation",
+          "type": "boolean",
+          "description": "Enable water feature generation."
+        },
+        {
+          "path": "environment.water_generation.rivers.enabled",
+          "label": "Generate rivers",
+          "type": "boolean",
+          "description": "Allow rivers to appear; rivers are not guaranteed."
+        },
+        {
+          "path": "environment.water_generation.lakes.enabled",
+          "label": "Generate lakes",
+          "type": "boolean",
+          "description": "Allow lakes to appear; lakes are not guaranteed."
+        },
+        {
+          "path": "environment.water_generation.ponds.enabled",
+          "label": "Generate ponds",
+          "type": "boolean",
+          "description": "Allow ponds to appear; ponds are not guaranteed."
+        },
+        {
+          "path": "environment.water_generation.small_sources.enabled",
+          "label": "Generate small water sources",
+          "type": "boolean",
+          "description": "Allow rare small water sources."
+        },
+        {
+          "path": "environment.water_generation.wetland_water.enabled",
+          "label": "Generate wetland water",
+          "type": "boolean",
+          "description": "Allow sparse, separately identifiable water sources on wetland tiles. Wetland terrain alone is not water."
+        },
+        {
+          "path": "environment.water_generation.wetland_water.tile_probability",
+          "label": "Wetland-water tile probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Chance that each eligible wetland tile receives a small accessible water source. 0.08 means about 8% on average, not a guarantee."
+        },
+        {
+          "path": "environment.water_generation.lakes.frequency",
+          "label": "Lake frequency",
+          "type": "choice",
+          "options": [
+            "common",
+            "uncommon",
+            "rare"
+          ],
+          "description": "Relative likelihood of lakes appearing; no frequency guarantees a lake."
+        },
+        {
+          "path": "environment.water_generation.ponds.frequency",
+          "label": "Pond frequency",
+          "type": "choice",
+          "options": [
+            "common",
+            "uncommon",
+            "rare"
+          ],
+          "description": "Relative likelihood of ponds appearing; no frequency guarantees a pond."
+        },
+        {
+          "path": "environment.water_generation.rivers.frequency",
+          "label": "River frequency",
+          "type": "choice",
+          "options": [
+            "common",
+            "uncommon",
+            "rare"
+          ],
+          "description": "Relative likelihood of rivers appearing; no frequency guarantees a river."
+        },
+        {
+          "path": "environment.water_generation.small_sources.frequency",
+          "label": "Small-source frequency",
+          "type": "choice",
+          "options": [
+            "common",
+            "uncommon",
+            "rare"
+          ],
+          "description": "Relative likelihood of small sources appearing; no frequency guarantees one."
+        },
+        {
+          "path": "environment.resources.terrain_suitability_strength",
+          "label": "Terrain suitability",
+          "type": "choice",
+          "options": [
+            "weak",
+            "moderate",
+            "strong"
+          ],
+          "description": "How strongly terrain affects resource placement likelihood."
+        },
+        {
+          "path": "environment.resources.base_placement_event_probabilities.berry_bush",
+          "label": "Berry bush placement probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Chance of a placement event on each tile before terrain suitability is applied. This is not a final density guarantee."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.berry_bush.individual",
+          "label": "Berry bush individual cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.berry_bush.small",
+          "label": "Berry bush small cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.berry_bush.large",
+          "label": "Berry bush large cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.base_placement_event_probabilities.mushroom_patch",
+          "label": "Mushroom patch placement probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Chance of a placement event on each tile before terrain suitability is applied. This is not a final density guarantee."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.mushroom_patch.individual",
+          "label": "Mushroom patch individual cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.mushroom_patch.small",
+          "label": "Mushroom patch small cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.mushroom_patch.large",
+          "label": "Mushroom patch large cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.base_placement_event_probabilities.fruit_tree",
+          "label": "Fruit tree placement probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Chance of a placement event on each tile before terrain suitability is applied. This is not a final density guarantee."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.fruit_tree.individual",
+          "label": "Fruit tree individual cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.fruit_tree.small",
+          "label": "Fruit tree small cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.fruit_tree.large",
+          "label": "Fruit tree large cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.base_placement_event_probabilities.wood_tree",
+          "label": "Wood tree placement probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Chance of a placement event on each tile before terrain suitability is applied. This is not a final density guarantee."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.wood_tree.individual",
+          "label": "Wood tree individual cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.wood_tree.small",
+          "label": "Wood tree small cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.wood_tree.large",
+          "label": "Wood tree large cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.base_placement_event_probabilities.stone_deposit",
+          "label": "Stone deposit placement probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Chance of a placement event on each tile before terrain suitability is applied. This is not a final density guarantee."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.stone_deposit.individual",
+          "label": "Stone deposit individual cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.stone_deposit.small",
+          "label": "Stone deposit small cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.stone_deposit.large",
+          "label": "Stone deposit large cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.base_placement_event_probabilities.seed_plant",
+          "label": "Seed plant placement probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Chance of a placement event on each tile before terrain suitability is applied. This is not a final density guarantee."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.seed_plant.individual",
+          "label": "Seed plant individual cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.seed_plant.small",
+          "label": "Seed plant small cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.cluster_probabilities.seed_plant.large",
+          "label": "Seed plant large cluster probability",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "unit": "probability",
+          "description": "Relative probability for this cluster type; the three values for this resource must sum to 1."
+        },
+        {
+          "path": "environment.resources.clusters.small_min_platforms",
+          "label": "Small cluster minimum platforms",
+          "type": "integer",
+          "min": 1,
+          "max": 6,
+          "unit": "platforms",
+          "description": "Minimum intended platforms for small clusters; placement may be partial."
+        },
+        {
+          "path": "environment.resources.clusters.small_max_platforms",
+          "label": "Small cluster maximum platforms",
+          "type": "integer",
+          "min": 1,
+          "max": 6,
+          "unit": "platforms",
+          "description": "Maximum intended platforms for small clusters."
+        },
+        {
+          "path": "environment.resources.clusters.small_max_radius_tiles",
+          "label": "Small cluster maximum radius",
+          "type": "integer",
+          "min": 1,
+          "max": 10,
+          "unit": "tiles",
+          "description": "Maximum Chebyshev radius for small cluster placement."
+        },
+        {
+          "path": "environment.resources.clusters.large_min_platforms",
+          "label": "Large cluster minimum platforms",
+          "type": "integer",
+          "min": 1,
+          "max": 10,
+          "unit": "platforms",
+          "description": "Minimum intended platforms for large clusters; placement may be partial."
+        },
+        {
+          "path": "environment.resources.clusters.large_max_platforms",
+          "label": "Large cluster maximum platforms",
+          "type": "integer",
+          "min": 1,
+          "max": 10,
+          "unit": "platforms",
+          "description": "Maximum intended platforms for large clusters."
+        },
+        {
+          "path": "environment.resources.clusters.large_max_radius_tiles",
+          "label": "Large cluster maximum radius",
+          "type": "integer",
+          "min": 1,
+          "max": 20,
+          "unit": "tiles",
+          "description": "Maximum Chebyshev radius for large cluster placement."
+        }
+      ]
+    },
+    {
+      "id": "survival",
+      "title": "Survival",
+      "description": "Energy, hunger and survival thresholds.",
+      "settings": [
+        {
+          "path": "survival.hunger_increase_per_tick",
+          "label": "Hunger increase per tick",
+          "type": "number",
+          "min": 0,
+          "max": 10,
+          "unit": "percentage points",
+          "description": "Hunger added after each world tick."
+        },
+        {
+          "path": "survival.hunger_death_grace_ticks",
+          "label": "Hunger grace period",
+          "type": "integer",
+          "min": 1,
+          "max": 100,
+          "unit": "ticks",
+          "description": "Consecutive ticks at maximum hunger before death."
+        },
+        {
+          "path": "survival.energy_death_grace_ticks",
+          "label": "Energy grace period",
+          "type": "integer",
+          "min": 1,
+          "max": 100,
+          "unit": "ticks",
+          "description": "Consecutive ticks at zero energy before death."
+        },
+        {
+          "path": "survival.rest_energy_gain_per_tick",
+          "label": "Rest energy gain",
+          "type": "number",
+          "min": 0,
+          "max": 10,
+          "unit": "percentage points",
+          "description": "Energy restored by each REST action."
+        }
+      ]
+    },
+    {
+      "id": "agent",
+      "title": "Agent",
+      "description": "Perception, movement and action costs.",
+      "settings": [
+        {
+          "path": "agent.perception_radius_chebyshev",
+          "label": "Perception radius",
+          "type": "integer",
+          "min": 0,
+          "max": 10,
+          "unit": "tiles",
+          "description": "Visibility radius measured using Chebyshev distance."
+        },
+        {
+          "path": "agent.movement_energy_cost_straight",
+          "label": "Straight movement cost",
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "unit": "energy points",
+          "description": "Energy cost for straight movement."
+        },
+        {
+          "path": "agent.movement_energy_cost_diagonal",
+          "label": "Diagonal movement cost",
+          "type": "number",
+          "min": 0,
+          "max": 100,
+          "unit": "energy points",
+          "description": "Energy cost for diagonal movement."
+        },
+        {
+          "path": "agent.starting_inventory_slots",
+          "label": "Inventory slots",
+          "type": "integer",
+          "min": 1,
+          "max": 20,
+          "unit": "slots",
+          "description": "Number of distinct item stacks the agent can carry."
+        }
+      ]
+    },
+    {
+      "id": "learning",
+      "title": "Learning",
+      "description": "Q-learning parameters and persistence.",
+      "settings": [
+        {
+          "path": "learning.learning_rate",
+          "label": "Learning rate (alpha)",
+          "type": "number",
+          "min": 0.0001,
+          "max": 1,
+          "description": "How strongly new experience changes a Q-value."
+        },
+        {
+          "path": "learning.discount_factor",
+          "label": "Discount factor (gamma)",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "description": "How much future estimated reward contributes to a Q-value update."
+        },
+        {
+          "path": "learning.q_table_persists_between_episodes",
+          "label": "Retain Q-table",
+          "type": "boolean",
+          "description": "Keep learned action values between episodes."
+        },
+        {
+          "path": "learning.exploration_counts_persist_between_episodes",
+          "label": "Retain exploration counts",
+          "type": "boolean",
+          "description": "Keep recorded exploration counts between episodes."
+        }
+      ]
+    },
+    {
+      "id": "experiment",
+      "title": "Experiment",
+      "description": "Trial length, validation and checkpoint settings.",
+      "settings": [
+        {
+          "path": "environment.ticks_per_day",
+          "label": "Ticks per day",
+          "type": "integer",
+          "min": 1,
+          "max": 10000,
+          "unit": "ticks",
+          "description": "Number of action ticks in one simulated day."
+        },
+        {
+          "path": "environment.maximum_days",
+          "label": "Maximum episode length",
+          "type": "integer",
+          "min": 1,
+          "max": 10000,
+          "unit": "days",
+          "description": "Maximum simulated days in an episode."
+        },
+        {
+          "path": "episode.save_interval_ticks",
+          "label": "Checkpoint interval",
+          "type": "integer",
+          "min": 1,
+          "max": 100000,
+          "unit": "ticks",
+          "description": "How often the run state is saved."
+        },
+        {
+          "path": "world_generation_validation.initial_audit_world_count",
+          "label": "Initial world audit size",
+          "type": "integer",
+          "min": 1,
+          "max": 100000,
+          "unit": "worlds",
+          "description": "Number of worlds in the first generator validation audit."
+        }
+      ]
+    }
+  ]
+}

@@ -116,6 +116,12 @@ class SettingsApp(tk.Tk):
         self._refresh_profile_label()
 
     def _load_category(self, index: int) -> None:
+        if self.variables:
+            try:
+                self.config_data = self._collect_values(validate=False)
+            except ConfigurationError as exc:
+                messagebox.showerror("Invalid setting", str(exc))
+                return
         for child in self.settings_frame.winfo_children():
             child.destroy()
         self.variables.clear()
@@ -187,7 +193,7 @@ class SettingsApp(tk.Tk):
         if limits:
             ttk.Label(card, text=" · ".join(limits), foreground="#777777", font=("Segoe UI", 8)).pack(anchor="w")
 
-    def _collect_values(self) -> dict[str, Any]:
+    def _collect_values(self, validate: bool = True) -> dict[str, Any]:
         candidate = copy.deepcopy(self.config_data)
         for path, variable in self.variables.items():
             setting = self.setting_definitions[path]

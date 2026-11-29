@@ -172,7 +172,7 @@ def update_profile(config: dict[str, Any], profile_id: str) -> Path:
         raise ConfigurationError("Profile ID may contain only letters, numbers, '_' and '-'.")
     errors = validate_configuration(config)
     if errors:
-        raise ConfigurationError("Cannot update invalid configuration:\\n- " + "\\n- ".join(errors))
+        raise ConfigurationError("Cannot update invalid configuration:\n- " + "\\n- ".join(errors))
 
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
     destination = PROFILE_DIR / f"{profile_id}.json"
@@ -184,6 +184,6 @@ def update_profile(config: dict[str, Any], profile_id: str) -> Path:
     temporary = destination.with_suffix(".json.tmp")
     with temporary.open("w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2, ensure_ascii=False)
-        handle.write("\\n")
+        handle.write("\n")
     temporary.replace(destination)
     return destination

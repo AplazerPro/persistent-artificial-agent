@@ -228,6 +228,10 @@ def main() -> int:
     print(f"Worlds without water: {report['world_summary']['worlds_without_any_water']}/{args.count}")
     print(f"River elevation steps: {report['river_elevation']['step_counts']}")
     print(f"Structural violations: {report['structural_violation_count']}")
+    for violation in report["structural_violations"][:25]:
+        print("  VIOLATION:", json.dumps(violation, sort_keys=True))
+    if len(report["structural_violations"]) > 25:
+        print("  Additional violations:", len(report["structural_violations"]) - 25)
     print(f"JSON report: {json_path}")
     print(f"CSV report:  {csv_path}")
     return 1 if report["structural_violation_count"] else 0

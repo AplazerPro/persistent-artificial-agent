@@ -50,7 +50,7 @@ class WorldRuntime:
         return int(self.config["environment"]["ticks_per_day"])
     @property
     def maximum_ticks(self) -> int:
-        return int(self.config["environment"]["maximum_ticks"])
+        return self.maximum_days * self.ticks_per_day
     @property
     def maximum_days(self) -> int:
         return int(self.config["environment"]["maximum_days"])

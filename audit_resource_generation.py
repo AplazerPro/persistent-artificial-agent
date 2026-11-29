@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
+import random
 import statistics
 import sys
 from collections import Counter, defaultdict
@@ -38,10 +40,13 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
         totals.update(counts)
         cluster_counts = resources.cluster_counts()
         cluster_groups = defaultdict(list)
-        kind_tiles = defaultdict(set)
+        unique_kind_tiles = set()
         for p in resources.platforms:
             cluster_groups[(p.kind, p.cluster_id)].append(p)
-            kind_tiles[p.kind].add((p.x, p.y))
+            tile_key = (p.kind, p.x, p.y)
+            if tile_key in unique_kind_tiles:
+                structural_violations.append({"seed": seed, "issue": "same_kind_duplicate_tile", "id": p.platform_id})
+            unique_kind_tiles.add(tile_key)
             terrain_overlap[p.kind][terrain.terrain[p.y][p.x]] += 1
             if not (0 <= p.x < terrain.width and 0 <= p.y < terrain.height):
                 structural_violations.append({"seed": seed, "issue": "platform_out_of_bounds", "id": p.platform_id})
@@ -55,6 +60,9 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
             cluster_type = members[0].cluster_type
             if any(p.cluster_type != cluster_type for p in members):
                 structural_violations.append({"seed": seed, "issue": "cluster_type_mismatch", "cluster_id": cluster_id})
+            max_members = {"individual": 1, "small": 3, "large": 6}[cluster_type]
+            if len(members) > max_members:
+                structural_violations.append({"seed": seed, "issue": "cluster_size_exceeded", "cluster_id": cluster_id, "size": len(members)})
             radius = {"individual": 0, "small": 2, "large": 4}[cluster_type]
             x0, y0 = members[0].x, members[0].y
             if any(max(abs(p.x-x0), abs(p.y-y0)) > radius for p in members):
@@ -68,9 +76,8 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
         food = [p for p in resources.platforms if p.kind in FOOD_TYPES]
         worlds_without_food += not food
         worlds_without_any_resource += not resources.platforms
-        spawn_rng_seed = int.from_bytes(__import__("hashlib").sha256(
-            f"experiment-001:spawn:{seed}".encode()).digest()[:8], "big")
-        import random
+        spawn_rng_seed = int.from_bytes(hashlib.sha256(
+            f"experiment-001:resource-audit-spawn:{seed}".encode()).digest()[:8], "big")
         spawn_rng = random.Random(spawn_rng_seed)
         spawn = (spawn_rng.randrange(terrain.width), spawn_rng.randrange(terrain.height))
         nearest_food = min((max(abs(p.x-spawn[0]), abs(p.y-spawn[1])) for p in food), default=None)
@@ -103,6 +110,7 @@ def audit_worlds(config: dict, count: int = 100, start_seed: int = 1) -> dict:
             "map_width": config["environment"]["width"],
             "map_height": config["environment"]["height"],
             "map_area": area,
+            "spawn_distance_method": "audit-only pseudo-random valid tile; actual spawn generator not implemented",
         },
         "world_summary": {
             "worlds_without_any_resource": worlds_without_any_resource,

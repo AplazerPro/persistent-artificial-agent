@@ -27,13 +27,18 @@ Calculates rewards from explicit, versioned rules. Reward changes must be record
 ### 7. Configuration manager
 Loads and validates configuration, rejects invalid ranges and incompatible settings, and records a snapshot of the exact configuration used by each run.
 
-### 8. Storage
+### 8. Configuration interface
+The settings interface is driven by `configs/settings_schema.json`, not by hard-coded controls. Each setting definition supplies its category, label, type, limits or choices, and an explanation. The interface should render appropriate controls (toggles, number fields, sliders, and dropdowns) from these definitions.
+
+The baseline profile `configs/baseline_001.json` is protected. Users create named copies under `configs/profiles/` for custom experiments. Invalid values and incompatible combinations must be reported before a run starts. The simulation engine must remain usable without the graphical interface.
+
+### 9. Storage
 Stores structured episode summaries, Q-table checkpoints, and append-only event records. SQLite is suitable for indexed records; JSONL is suitable for streaming event logs; CSV is suitable for analysis exports.
 
-### 9. Reporting and diagnostics
+### 10. Reporting and diagnostics
 Generates an episode report and a master experiment report. It distinguishes agent performance problems from simulation defects, technical failures, and measurement problems.
 
-### 10. Visualization
+### 11. Visualization
 Optional lightweight 2D display and plots. The simulation must be able to run without visualization to conserve resources.
 
 ## Tick order

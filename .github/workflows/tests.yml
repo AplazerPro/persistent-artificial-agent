@@ -23,12 +23,12 @@ jobs:
         run: python audit_water_generation.py --count 100 --output-dir reports
       - name: Run 100-seed resource audit
         run: python audit_resource_generation.py --count 100 --output-dir reports
-      - name: Upload audit reports
+      - name: Run 100-seed half-density resource calibration audit\n        run: python audit_resource_generation.py --count 100 --start-seed 1 --profile resource_density_half_001 --output-dir reports/density_half\n      - name: Run 100-seed original-density resource audit\n        run: python audit_resource_generation.py --count 100 --start-seed 1 --profile baseline_001 --output-dir reports/density_original\n      - name: Upload audit reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: generation-audit-reports-001
           path: |
             reports/water-audit-002.*
-            reports/resource-audit-001.*
+            reports/resource-audit-001.*\n            reports/density_half/resource-audit-001.*\n            reports/density_original/resource-audit-001.*
           if-no-files-found: error

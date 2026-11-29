@@ -38,6 +38,23 @@ class TestConfiguration(unittest.TestCase):
         with self.assertRaises(ConfigurationError):
             save_profile(config, "baseline_001")
 
+    def test_custom_profile_can_be_updated_without_touching_baseline(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from experiment_001.configuration import save_profile, update_profile
+
+        config = load_configuration("baseline_001")
+        with tempfile.TemporaryDirectory() as directory:
+            with patch("experiment_001.configuration.PROFILE_DIR", Path(directory)):
+                save_profile(config, "test_profile")
+                changed = load_configuration("baseline_001")
+                changed["learning"]["learning_rate"] = 0.25
+                update_profile(changed, "test_profile")
+                saved = load_configuration("test_profile")
+                self.assertEqual(saved["learning"]["learning_rate"], 0.25)
+                self.assertEqual(load_configuration("baseline_001")["learning"]["learning_rate"], 0.1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,7 +12,7 @@
     "maximum_ticks_per_episode": 10000,
     "terrain": {
       "enabled": true,
-      "types": ["grassland", "forest", "rocky", "water", "other"],
+      "types": ["grassland", "forest", "rocky", "wetland", "other"],
       "noise_method": "seeded_correlated_fields",
       "elevation_scale_min_tiles": 3,
       "elevation_scale_max_tiles": 12,

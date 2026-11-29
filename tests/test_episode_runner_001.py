@@ -37,6 +37,21 @@ class TestEpisodeRunner(unittest.TestCase):
         self.assertEqual(len(results),2)
         self.assertEqual(runner.episodes_completed,2)
         self.assertGreater(runner.learning_summary()["q_update_count"],0)
+    def test_control_condition_does_not_update_or_retain_q_values(self):
+        runner=ExperimentRunner("baseline_001",exploration_rate=0.0,learning_enabled=False)
+        results=runner.run_many([23,24],max_actions_per_episode=5)
+        self.assertEqual(len(results),2)
+        summary=runner.learning_summary()
+        self.assertEqual(summary["condition"],"control")
+        self.assertFalse(summary["learning_enabled"])
+        self.assertEqual(summary["q_state_count"],0)
+        self.assertEqual(summary["q_update_count"],0)
+
+    def test_control_rejects_checkpoint_loading(self):
+        runner=ExperimentRunner("baseline_001",learning_enabled=False)
+        with self.assertRaises(ValueError):
+            runner.load_checkpoint("unused.json")
+
     def test_trace_optional_and_capture(self):
         runner=ExperimentRunner("baseline_001",exploration_rate=0.0)
         result=runner.run_episode(23,max_actions=2,keep_trace=True)

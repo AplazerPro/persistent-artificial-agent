@@ -1,7 +1,7 @@
 {
   "experiment_id": "experiment_001",
   "configuration_id": "baseline_001",
-  "configuration_version": 1,
+  "configuration_version": 2,
   "status": "baseline",
   "description": "Initial approved baseline configuration. Treat this profile as immutable during baseline runs; duplicate it for experimental changes.",
   "environment": {

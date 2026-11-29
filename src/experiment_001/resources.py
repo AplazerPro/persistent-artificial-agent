@@ -194,7 +194,7 @@ def generate_resources(terrain: TerrainWorld, config: dict[str, Any], seed: int 
         rng = random.Random(_subseed(actual_seed, kind))
         placement_events = [
             (x, y) for y in range(height) for x in range(width)
-            if rng.random() < probability * _suitability(kind, terrain.terrain[y][x], strength)
+            if rng.random() < min(1.0, probability * _suitability(kind, terrain.terrain[y][x], strength))
         ]
         rng.shuffle(placement_events)
 

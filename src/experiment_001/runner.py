@@ -6,6 +6,7 @@ from typing import Any
 from .runtime import create_world_runtime, WorldRuntime
 from .actions import ActionExecutor
 from .decision import AgentController
+from .learning_audit import audit_learning_controller
 
 @dataclass
 class EpisodeResult:
@@ -54,10 +55,10 @@ class ExperimentRunner:
         self.exploration_rate=exploration_rate
         self.checkpoint_path=Path(checkpoint_path) if checkpoint_path is not None else None
         self.learning_enabled=bool(learning_enabled)
-        self.controller: AgentController|None=None
+        self.controller:AgentController|None=None
         self.episodes_completed=0
         self.total_actions=0
-        self._resume_path: Path|None=None
+        self._resume_path:Path|None=None
     def load_checkpoint(self,path: str|Path) -> None:
         if not self.learning_enabled:
             raise ValueError("Control condition cannot load a learning checkpoint.")
@@ -130,4 +131,5 @@ class ExperimentRunner:
         q=self.controller.q_agent
         return {"condition":"learning" if self.learning_enabled else "control","learning_enabled":self.learning_enabled,"episodes_completed":self.episodes_completed,"total_actions":self.total_actions,
             "q_state_count":len(q.q_values),"q_entry_count":sum(len(v) for v in q.q_values.values()),
-            "q_update_count":q.update_count,"state_action_visit_count":sum(self.controller.action_counts.values())}
+            "q_update_count":q.update_count,"state_action_visit_count":sum(self.controller.action_counts.values()),
+            "learning_influence_audit":audit_learning_controller(self.controller)}
